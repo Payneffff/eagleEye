@@ -75,3 +75,91 @@ type CreateROIConfigDTO struct {
 	Direction   int                 `json:"direction,omitempty"`
 	Color       string              `json:"color"`
 }
+
+// DetectTypeResponse 检测类型响应
+type DetectTypeResponse struct {
+	ID          uint64 `json:"id"`
+	Code        string `json:"code"`
+	Name        string `json:"name"`
+	Category    string `json:"category"`
+	Icon        string `json:"icon"`
+	Description string `json:"description"`
+	Color       string `json:"color"`
+	IsBuiltin   int    `json:"is_builtin"`
+	SortOrder   int    `json:"sort_order"`
+	Status      int    `json:"status"`
+}
+
+// CreateDetectTypeRequest 创建检测类型请求
+type CreateDetectTypeRequest struct {
+	Code        string `json:"code" binding:"required"`
+	Name        string `json:"name" binding:"required"`
+	Category    string `json:"category"`
+	Icon        string `json:"icon"`
+	Description string `json:"description"`
+	Color       string `json:"color"`
+	SortOrder   int    `json:"sort_order"`
+}
+
+// UpdateDetectTypeRequest 更新检测类型请求
+type UpdateDetectTypeRequest struct {
+	Code        *string `json:"code"`
+	Name        *string `json:"name"`
+	Category    *string `json:"category"`
+	Icon        *string `json:"icon"`
+	Description *string `json:"description"`
+	Color       *string `json:"color"`
+	SortOrder   *int    `json:"sort_order"`
+	Status      *int    `json:"status"`
+}
+
+// AIModelResponse AI模型响应
+type AIModelResponse struct {
+	ID          uint64  `json:"id"`
+	ModelName   string  `json:"model_name"`
+	ModelCode   string  `json:"model_code"`
+	ModelType   string  `json:"model_type"`
+	Version     string  `json:"version"`
+	Framework   string  `json:"framework"`
+	FilePath    string  `json:"file_path"`
+	FileSize    int64   `json:"file_size"`
+	InputShape  string  `json:"input_shape"`
+	Labels      string  `json:"labels"`
+	Accuracy    float64 `json:"accuracy"`
+	LatencyMs   float64 `json:"latency_ms"`
+	GPUMemoryMB int     `json:"gpu_memory_mb"`
+	IsDefault   int     `json:"is_default"`
+	Status      int     `json:"status"`
+	Remark      string  `json:"remark"`
+	CreatedAt   string  `json:"created_at"`
+	UpdatedAt   string  `json:"updated_at"`
+}
+
+// CreateAIModelRequest 创建AI模型请求
+type CreateAIModelRequest struct {
+	ModelName   string  `json:"model_name" binding:"required"`
+	ModelCode   string  `json:"model_code" binding:"required"`
+	ModelType   string  `json:"model_type" binding:"required"`
+	Version     string  `json:"version"`
+	Framework   string  `json:"framework"`
+	FilePath    string  `json:"file_path"`
+	FileSize    int64   `json:"file_size"`
+	InputShape  string  `json:"input_shape"`
+	Labels      string  `json:"labels"`
+	Accuracy    float64 `json:"accuracy"`
+	LatencyMs   float64 `json:"latency_ms"`
+	GPUMemoryMB int     `json:"gpu_memory_mb"`
+	Remark      string  `json:"remark"`
+}
+
+// UpdateAIModelRequest 更新AI模型请求
+type UpdateAIModelRequest struct {
+	ModelName   *string  `json:"model_name"`
+	Version     *string  `json:"version"`
+	FilePath    *string  `json:"file_path"`
+	Accuracy    *float64 `json:"accuracy"`
+	LatencyMs   *float64 `json:"latency_ms"`
+	GPUMemoryMB *int     `json:"gpu_memory_mb"`
+	Status      *int     `json:"status"`
+	Remark      *string  `json:"remark"`
+}

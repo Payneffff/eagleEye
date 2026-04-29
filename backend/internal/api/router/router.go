@@ -145,6 +145,20 @@ func (r *Router) Register(e *gin.Engine) {
 			// AI配置
 			authorized.POST("/ai-config/batch", r.aiConfigHandler.BatchUpdate)
 			authorized.GET("/ai-config/detect-types", r.aiConfigHandler.GetDetectTypes)
+			authorized.POST("/ai-config/detect-types", r.aiConfigHandler.CreateDetectType)
+			authorized.PUT("/ai-config/detect-types/:id", r.aiConfigHandler.UpdateDetectType)
+			authorized.DELETE("/ai-config/detect-types/:id", r.aiConfigHandler.DeleteDetectType)
+
+			// AI模型管理
+			aiModels := authorized.Group("/ai-models")
+			{
+				aiModels.GET("", r.aiConfigHandler.ListModels)
+				aiModels.POST("", r.aiConfigHandler.CreateModel)
+				aiModels.GET("/:id", r.aiConfigHandler.GetModel)
+				aiModels.PUT("/:id", r.aiConfigHandler.UpdateModel)
+				aiModels.DELETE("/:id", r.aiConfigHandler.DeleteModel)
+				aiModels.PUT("/:id/set-default", r.aiConfigHandler.SetDefaultModel)
+			}
 
 			// 告警规则
 			alertRules := authorized.Group("/alert-rules")

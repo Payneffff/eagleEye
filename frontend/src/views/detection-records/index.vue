@@ -63,8 +63,10 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import request from '@/api/request'
-import { DETECT_TYPE_MAP } from '@/lib/constants'
+import { useDetectTypes } from '@/composables/useDetectTypes'
 import type { DetectionRecord } from '@/types'
+
+const { typeMap: DETECT_TYPE_MAP, fetchDetectTypes } = useDetectTypes()
 
 const recordList = ref<DetectionRecord[]>([])
 const total = ref(0)
@@ -100,4 +102,4 @@ async function exportRecords() {
 
 watch([filterType], () => { page.value = 1; loadRecords() })
 watch(page, loadRecords)
-onMounted(loadRecords)
+onMounted(() => { fetchDetectTypes(); loadRecords() })

@@ -9,20 +9,26 @@ import (
 	"eagleeye/internal/pkg/errorx"
 )
 
-// AIConfigService AI配置服务接口
 type AIConfigService interface {
 	GetByChannelID(ctx context.Context, channelID uint64) (*dto.AIConfigResponse, error)
 	Save(ctx context.Context, channelID uint64, req *dto.CreateAIConfigRequest) (*dto.AIConfigResponse, error)
 	BatchUpdate(ctx context.Context, channelIDs []uint64, config map[string]interface{}) error
-	GetDetectTypes() []map[string]string
+	GetDetectTypes(ctx context.Context) ([]dto.DetectTypeResponse, error)
+	CreateDetectType(ctx context.Context, req *dto.CreateDetectTypeRequest) (*dto.DetectTypeResponse, error)
+	UpdateDetectType(ctx context.Context, id uint64, req *dto.UpdateDetectTypeRequest) (*dto.DetectTypeResponse, error)
+	DeleteDetectType(ctx context.Context, id uint64) error
+	ListModels(ctx context.Context) ([]dto.AIModelResponse, error)
+	GetModel(ctx context.Context, id uint64) (*dto.AIModelResponse, error)
+	CreateModel(ctx context.Context, req *dto.CreateAIModelRequest) (*dto.AIModelResponse, error)
+	UpdateModel(ctx context.Context, id uint64, req *dto.UpdateAIModelRequest) (*dto.AIModelResponse, error)
+	DeleteModel(ctx context.Context, id uint64) error
+	SetDefaultModel(ctx context.Context, id uint64) error
 }
 
-// aiConfigService AI配置服务实现
 type aiConfigService struct {
 	daoProvider dao.DAOProvider
 }
 
-// NewAIConfigService 创建AI配置服务
 func NewAIConfigService(daoProvider dao.DAOProvider) AIConfigService {
 	return &aiConfigService{daoProvider: daoProvider}
 }
@@ -148,17 +154,213 @@ func (s *aiConfigService) BatchUpdate(ctx context.Context, channelIDs []uint64, 
 	return nil
 }
 
-func (s *aiConfigService) GetDetectTypes() []map[string]string {
-	return []map[string]string{
-		{"code": "person", "name": "人员检测", "icon": "icon-person", "description": "检测画面中的人员"},
-		{"code": "vehicle", "name": "车辆检测", "icon": "icon-car", "description": "检测车辆"},
-		{"code": "helmet", "name": "安全帽检测", "icon": "icon-helmet", "description": "检测人员是否佩戴安全帽"},
-		{"code": "vest", "name": "反光衣检测", "icon": "icon-vest", "description": "检测人员是否穿反光衣"},
-		{"code": "intrusion", "name": "入侵检测", "icon": "icon-intrusion", "description": "检测区域入侵行为"},
-		{"code": "crossline", "name": "越线检测", "icon": "icon-line", "description": "检测越线行为"},
-		{"code": "gather", "name": "聚集检测", "icon": "icon-gather", "description": "检测人员聚集"},
-		{"code": "loiter", "name": "徘徊检测", "icon": "icon-loiter", "description": "检测徘徊行为"},
-		{"code": "fire", "name": "火灾检测", "icon": "icon-fire", "description": "检测火灾"},
-		{"code": "parking", "name": "违停检测", "icon": "icon-parking", "description": "检测违规停车"},
+func (s *aiConfigService) GetDetectTypes(ctx context.Context) ([]dto.DetectTypeResponse, error) {
+	db := s.daoProvider.DB()
+	var types []entity.DetectType
+	if err := db.WithContext(ctx).Where("status = ?", 1).Order("sort_order ASC, id ASC").Find(&types).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
 	}
+
+	if len(types) == 0 {
+		s.initBuiltinDetectTypes(ctx)
+		if err := db.WithContext(ctx).Where("status = ?", 1).Order("sort_order ASC, id ASC").Find(&types).Error; err != nil {
+			return nil, errorx.Wrap(errorx.ErrInternal, err)
+		}
+	}
+
+	result := make([]dto.DetectTypeResponse, 0, len(types))
+	for _, t := range types {
+		result = append(result, dto.DetectTypeResponse{
+			ID:          t.ID,
+			Code:        t.Code,
+			Name:        t.Name,
+			Category:    t.Category,
+			Icon:        t.Icon,
+			Description: t.Description,
+			Color:       t.Color,
+			IsBuiltin:   t.IsBuiltin,
+			SortOrder:   t.SortOrder,
+			Status:      t.Status,
+		})
+	}
+	return result, nil
+}
+
+func (s *aiConfigService) initBuiltinDetectTypes(ctx context.Context) {
+	builtins := []entity.DetectType{
+		{Code: "person_intrusion", Name: "人员入侵", Category: "security", Icon: "UserCheck", Description: "检测区域入侵人员", Color: "#3b82f6", IsBuiltin: 1, SortOrder: 1},
+		{Code: "helmet_missing", Name: "未戴安全帽", Category: "safety", Icon: "HardHat", Description: "检测人员是否佩戴安全帽", Color: "#ef4444", IsBuiltin: 1, SortOrder: 2},
+		{Code: "vest_missing", Name: "未穿反光衣", Category: "safety", Icon: "ShieldCheck", Description: "检测人员是否穿反光衣", Color: "#f97316", IsBuiltin: 1, SortOrder: 3},
+		{Code: "vehicle_detection", Name: "车辆检测", Category: "traffic", Icon: "Car", Description: "检测各类车辆", Color: "#22c55e", IsBuiltin: 1, SortOrder: 4},
+		{Code: "smoke_fire", Name: "烟火检测", Category: "safety", Icon: "Flame", Description: "检测火焰和烟雾", Color: "#a855f7", IsBuiltin: 1, SortOrder: 5},
+		{Code: "area_occupancy", Name: "区域占用", Category: "security", Icon: "Grid3x3", Description: "检测区域占用情况", Color: "#06b6d4", IsBuiltin: 1, SortOrder: 6},
+		{Code: "loitering", Name: "徘徊滞留", Category: "security", Icon: "Timer", Description: "检测异常滞留行为", Color: "#eab308", IsBuiltin: 1, SortOrder: 7},
+		{Code: "fall_detection", Name: "跌倒检测", Category: "safety", Icon: "PersonStanding", Description: "检测人员跌倒", Color: "#f43f5e", IsBuiltin: 1, SortOrder: 8},
+		{Code: "boundary_crossing", Name: "越界检测", Category: "security", Icon: "Move", Description: "检测越线行为", Color: "#6366f1", IsBuiltin: 1, SortOrder: 9},
+		{Code: "person_gathering", Name: "人员聚集", Category: "security", Icon: "Users", Description: "检测人员聚集", Color: "#ec4899", IsBuiltin: 1, SortOrder: 10},
+		{Code: "vehicle_parking", Name: "车辆违停", Category: "traffic", Icon: "ParkingCircle", Description: "检测违规停车", Color: "#14b8a6", IsBuiltin: 1, SortOrder: 11},
+		{Code: "face_recognition", Name: "人脸识别", Category: "identity", Icon: "ScanFace", Description: "人脸检测与识别", Color: "#8b5cf6", IsBuiltin: 1, SortOrder: 12},
+	}
+
+	db := s.daoProvider.DB()
+	for _, bt := range builtins {
+		db.WithContext(ctx).Where(entity.DetectType{Code: bt.Code}).FirstOrCreate(&bt)
+	}
+}
+
+func (s *aiConfigService) CreateDetectType(ctx context.Context, req *dto.CreateDetectTypeRequest) (*dto.DetectTypeResponse, error) {
+	dt := &entity.DetectType{
+		Code:        req.Code,
+		Name:        req.Name,
+		Category:    req.Category,
+		Icon:        req.Icon,
+		Description: req.Description,
+		Color:       req.Color,
+		IsBuiltin:   0,
+		SortOrder:   req.SortOrder,
+		Status:      1,
+	}
+	db := s.daoProvider.DB()
+	if err := db.WithContext(ctx).Create(dt).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	return &dto.DetectTypeResponse{
+		ID: dt.ID, Code: dt.Code, Name: dt.Name, Category: dt.Category,
+		Icon: dt.Icon, Description: dt.Description, Color: dt.Color,
+		IsBuiltin: dt.IsBuiltin, SortOrder: dt.SortOrder, Status: dt.Status,
+	}, nil
+}
+
+func (s *aiConfigService) UpdateDetectType(ctx context.Context, id uint64, req *dto.UpdateDetectTypeRequest) (*dto.DetectTypeResponse, error) {
+	db := s.daoProvider.DB()
+	var dt entity.DetectType
+	if err := db.WithContext(ctx).First(&dt, id).Error; err != nil {
+		return nil, errorx.New(errorx.ErrNotFound)
+	}
+	if dt.IsBuiltin == 1 && req.Code != nil && *req.Code != dt.Code {
+		return nil, errorx.NewWithMsg(400001, "内置类型不可修改编码")
+	}
+	updates := map[string]interface{}{}
+	if req.Name != nil { updates["name"] = *req.Name }
+	if req.Category != nil { updates["category"] = *req.Category }
+	if req.Icon != nil { updates["icon"] = *req.Icon }
+	if req.Description != nil { updates["description"] = *req.Description }
+	if req.Color != nil { updates["color"] = *req.Color }
+	if req.SortOrder != nil { updates["sort_order"] = *req.SortOrder }
+	if req.Status != nil { updates["status"] = *req.Status }
+	db.WithContext(ctx).Model(&dt).Updates(updates)
+	db.WithContext(ctx).First(&dt, id)
+	return &dto.DetectTypeResponse{
+		ID: dt.ID, Code: dt.Code, Name: dt.Name, Category: dt.Category,
+		Icon: dt.Icon, Description: dt.Description, Color: dt.Color,
+		IsBuiltin: dt.IsBuiltin, SortOrder: dt.SortOrder, Status: dt.Status,
+	}, nil
+}
+
+func (s *aiConfigService) DeleteDetectType(ctx context.Context, id uint64) error {
+	db := s.daoProvider.DB()
+	var dt entity.DetectType
+	if err := db.WithContext(ctx).First(&dt, id).Error; err != nil {
+		return errorx.New(errorx.ErrNotFound)
+	}
+	if dt.IsBuiltin == 1 {
+		return errorx.NewWithMsg(400002, "内置类型不可删除")
+	}
+	return db.WithContext(ctx).Delete(&dt).Error
+}
+
+func (s *aiConfigService) ListModels(ctx context.Context) ([]dto.AIModelResponse, error) {
+	db := s.daoProvider.DB()
+	var models []entity.AIModel
+	if err := db.WithContext(ctx).Order("is_default DESC, id ASC").Find(&models).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	result := make([]dto.AIModelResponse, 0, len(models))
+	for _, m := range models {
+		result = append(result, dto.AIModelResponse{
+			ID: m.ID, ModelName: m.ModelName, ModelCode: m.ModelCode,
+			ModelType: m.ModelType, Version: m.Version, Framework: m.Framework,
+			FilePath: m.FilePath, FileSize: m.FileSize, InputShape: m.InputShape,
+			Labels: m.Labels, Accuracy: m.Accuracy, LatencyMs: m.LatencyMs,
+			GPUMemoryMB: m.GPUMemoryMB, IsDefault: m.IsDefault, Status: m.Status,
+			Remark: m.Remark,
+			CreatedAt: m.CreatedAt.Format("2006-01-02 15:04:05"),
+			UpdatedAt: m.UpdatedAt.Format("2006-01-02 15:04:05"),
+		})
+	}
+	return result, nil
+}
+
+func (s *aiConfigService) GetModel(ctx context.Context, id uint64) (*dto.AIModelResponse, error) {
+	db := s.daoProvider.DB()
+	var m entity.AIModel
+	if err := db.WithContext(ctx).First(&m, id).Error; err != nil {
+		return nil, errorx.New(errorx.ErrNotFound)
+	}
+	return &dto.AIModelResponse{
+		ID: m.ID, ModelName: m.ModelName, ModelCode: m.ModelCode,
+		ModelType: m.ModelType, Version: m.Version, Framework: m.Framework,
+		FilePath: m.FilePath, FileSize: m.FileSize, InputShape: m.InputShape,
+		Labels: m.Labels, Accuracy: m.Accuracy, LatencyMs: m.LatencyMs,
+		GPUMemoryMB: m.GPUMemoryMB, IsDefault: m.IsDefault, Status: m.Status,
+		Remark: m.Remark,
+		CreatedAt: m.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt: m.UpdatedAt.Format("2006-01-02 15:04:05"),
+	}, nil
+}
+
+func (s *aiConfigService) CreateModel(ctx context.Context, req *dto.CreateAIModelRequest) (*dto.AIModelResponse, error) {
+	m := &entity.AIModel{
+		ModelName: req.ModelName, ModelCode: req.ModelCode,
+		ModelType: req.ModelType, Version: req.Version, Framework: req.Framework,
+		FilePath: req.FilePath, FileSize: req.FileSize, InputShape: req.InputShape,
+		Labels: req.Labels, Accuracy: req.Accuracy, LatencyMs: req.LatencyMs,
+		GPUMemoryMB: req.GPUMemoryMB, IsDefault: 0, Status: 1, Remark: req.Remark,
+	}
+	db := s.daoProvider.DB()
+	if err := db.WithContext(ctx).Create(m).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	return s.GetModel(ctx, m.ID)
+}
+
+func (s *aiConfigService) UpdateModel(ctx context.Context, id uint64, req *dto.UpdateAIModelRequest) (*dto.AIModelResponse, error) {
+	db := s.daoProvider.DB()
+	var m entity.AIModel
+	if err := db.WithContext(ctx).First(&m, id).Error; err != nil {
+		return nil, errorx.New(errorx.ErrNotFound)
+	}
+	updates := map[string]interface{}{}
+	if req.ModelName != nil { updates["model_name"] = *req.ModelName }
+	if req.Version != nil { updates["version"] = *req.Version }
+	if req.FilePath != nil { updates["file_path"] = *req.FilePath }
+	if req.Accuracy != nil { updates["accuracy"] = *req.Accuracy }
+	if req.LatencyMs != nil { updates["latency_ms"] = *req.LatencyMs }
+	if req.GPUMemoryMB != nil { updates["gpu_memory_mb"] = *req.GPUMemoryMB }
+	if req.Status != nil { updates["status"] = *req.Status }
+	if req.Remark != nil { updates["remark"] = *req.Remark }
+	db.WithContext(ctx).Model(&m).Updates(updates)
+	return s.GetModel(ctx, id)
+}
+
+func (s *aiConfigService) DeleteModel(ctx context.Context, id uint64) error {
+	db := s.daoProvider.DB()
+	var m entity.AIModel
+	if err := db.WithContext(ctx).First(&m, id).Error; err != nil {
+		return errorx.New(errorx.ErrNotFound)
+	}
+	if m.IsDefault == 1 {
+		return errorx.NewWithMsg(400003, "默认模型不可删除")
+	}
+	return db.WithContext(ctx).Delete(&m).Error
+}
+
+func (s *aiConfigService) SetDefaultModel(ctx context.Context, id uint64) error {
+	db := s.daoProvider.DB()
+	var m entity.AIModel
+	if err := db.WithContext(ctx).First(&m, id).Error; err != nil {
+		return errorx.New(errorx.ErrNotFound)
+	}
+	db.WithContext(ctx).Model(&entity.AIModel{}).Where("is_default = ?", 1).Update("is_default", 0)
+	return db.WithContext(ctx).Model(&m).Update("is_default", 1).Error
 }

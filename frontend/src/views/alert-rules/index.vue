@@ -103,8 +103,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getAlertRuleList, createAlertRule, updateAlertRule, deleteAlertRule, toggleAlertRule } from '@/api/alert-rule'
-import { ALERT_LEVEL_MAP, DETECT_TYPE_MAP } from '@/lib/constants'
+import { ALERT_LEVEL_MAP } from '@/lib/constants'
+import { useDetectTypes } from '@/composables/useDetectTypes'
 import type { AlertRule, CreateAlertRuleRequest } from '@/types'
+
+const { typeMap: DETECT_TYPE_MAP, fetchDetectTypes } = useDetectTypes()
 
 const ruleList = ref<AlertRule[]>([])
 const showModal = ref(false)
@@ -151,4 +154,4 @@ async function confirmDelete(rule: AlertRule) {
   try { await deleteAlertRule(rule.id); loadRules() } catch {}
 }
 
-onMounted(loadRules)
+onMounted(() => { fetchDetectTypes(); loadRules() })

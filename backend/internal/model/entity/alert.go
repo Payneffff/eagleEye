@@ -90,3 +90,51 @@ type OperationLog struct {
 func (OperationLog) TableName() string {
 	return "operation_log"
 }
+
+// DetectType 检测类型实体
+type DetectType struct {
+	ID          uint64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	Code        string         `gorm:"size:64;not null;uniqueIndex" json:"code"`
+	Name        string         `gorm:"size:128;not null" json:"name"`
+	Category    string         `gorm:"size:64;index" json:"category"`
+	Icon        string         `gorm:"size:64" json:"icon"`
+	Description string         `gorm:"size:512" json:"description"`
+	Color       string         `gorm:"size:16;default:'#667eea'" json:"color"`
+	IsBuiltin   int            `gorm:"default:0;comment:0-自定义,1-内置" json:"is_builtin"`
+	SortOrder   int            `gorm:"default:0" json:"sort_order"`
+	Status      int            `gorm:"default:1" json:"status"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
+}
+
+func (DetectType) TableName() string {
+	return "detect_type"
+}
+
+// AIModel AI模型实体
+type AIModel struct {
+	ID           uint64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	ModelName    string         `gorm:"size:128;not null" json:"model_name"`
+	ModelCode    string         `gorm:"size:64;not null;uniqueIndex" json:"model_code"`
+	ModelType    string         `gorm:"size:32;not null;comment:detection/classification" json:"model_type"`
+	Version      string         `gorm:"size:32" json:"version"`
+	Framework    string         `gorm:"size:32;default:'tensorrt'" json:"framework"`
+	FilePath     string         `gorm:"size:512" json:"file_path"`
+	FileSize     int64          `json:"file_size"`
+	InputShape   string         `gorm:"size:128" json:"input_shape"`
+	Labels       string         `gorm:"type:text" json:"labels"`
+	Accuracy     float64        `json:"accuracy"`
+	LatencyMs    float64        `json:"latency_ms"`
+	GPUMemoryMB  int            `json:"gpu_memory_mb"`
+	IsDefault    int            `gorm:"default:0" json:"is_default"`
+	Status       int            `gorm:"default:1;comment:0-禁用,1-启用" json:"status"`
+	Remark       string         `gorm:"size:512" json:"remark"`
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
+	DeletedAt    gorm.DeletedAt `gorm:"index" json:"-"`
+}
+
+func (AIModel) TableName() string {
+	return "ai_model"
+}

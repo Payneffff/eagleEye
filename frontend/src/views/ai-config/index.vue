@@ -120,8 +120,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getChannelAIConfig, saveChannelAIConfig, batchSaveAIConfig } from '@/api/channel'
-import { DETECT_TYPE_MAP } from '@/lib/constants'
+import { useDetectTypes } from '@/composables/useDetectTypes'
 import type { AIConfig } from '@/types'
+
+const { typeMap: DETECT_TYPE_MAP, fetchDetectTypes } = useDetectTypes()
 
 const channelConfigs = ref<(AIConfig & { channel_name?: string })[]>([])
 const showEditModal = ref(false)
@@ -138,7 +140,6 @@ function enabledDetectTypes(config: AIConfig): string[] {
 
 async function loadConfigs() {
   try {
-    const configs: any[] = []
     const data = await getChannelAIConfig(0) as any
     channelConfigs.value = Array.isArray(data) ? data : (data?.list || [])
   } catch {}
@@ -149,7 +150,7 @@ function editConfig(config: AIConfig) {
   showEditModal.value = true
 }
 
-function editROI(config: AIConfig) {}
+function editROI(_config: AIConfig) {}
 
 async function saveConfig() {
   try {
@@ -180,4 +181,4 @@ async function applyBatchConfig() {
   } catch {}
 }
 
-onMounted(loadConfigs)
+onMounted(() => { fetchDetectTypes(); loadConfigs() })

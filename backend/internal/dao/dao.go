@@ -2,10 +2,13 @@ package dao
 
 import (
 	"eagleeye/internal/dao/postgres"
+
+	"gorm.io/gorm"
 )
 
 // DAOProvider DAO提供者接口
 type DAOProvider interface {
+	DB() *gorm.DB
 	UserDAO() UserDAO
 	RoleDAO() RoleDAO
 	MenuDAO() MenuDAO
@@ -25,6 +28,10 @@ type daoProvider struct {
 // NewDAOProvider 创建DAO提供者
 func NewDAOProvider(db *postgres.DB) DAOProvider {
 	return &daoProvider{db: db}
+}
+
+func (p *daoProvider) DB() *gorm.DB {
+	return p.db.DB
 }
 
 func (p *daoProvider) UserDAO() UserDAO {
