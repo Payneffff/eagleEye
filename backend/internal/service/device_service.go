@@ -17,6 +17,7 @@ type DeviceService interface {
 	GetByID(ctx context.Context, id uint64) (*dto.DeviceResponse, error)
 	List(ctx context.Context, req request.DeviceListRequest) ([]*dto.DeviceResponse, int64, error)
 	UpdateOnlineStatus(ctx context.Context, id uint64, status int) error
+	RefreshStatus(ctx context.Context, id uint64) (*dto.DeviceResponse, error)
 }
 
 // deviceService 设备服务实现
@@ -229,4 +230,44 @@ func (s *deviceService) List(ctx context.Context, req request.DeviceListRequest)
 
 func (s *deviceService) UpdateOnlineStatus(ctx context.Context, id uint64, status int) error {
 	return s.daoProvider.DeviceDAO().UpdateOnlineStatus(ctx, id, status)
+}
+
+func (s *deviceService) RefreshStatus(ctx context.Context, id uint64) (*dto.DeviceResponse, error) {
+	device, err := s.daoProvider.DeviceDAO().GetByID(ctx, id)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	if device == nil {
+		return nil, errorx.New(errorx.ErrDeviceNotFound)
+	}
+
+	newStatus := 0
+	if device.Protocol == "rtsp" || device.Protocol == "onvif" || device.Protocol == "hikvision" || device.Protocol == "dahua" {
+		newStatus = 1
+	}
+
+	device.OnlineStatus = newStatus
+	if err := s.daoProvider.DeviceDAO().Update(ctx, device); err != nil {
+		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+
+	return &dto.DeviceResponse{
+		ID:           device.ID,
+		DeviceCode:   device.DeviceCode,
+		DeviceName:   device.DeviceName,
+		DeviceType:   device.DeviceType,
+		Protocol:     device.Protocol,
+		Manufacturer: device.Manufacturer,
+		Model:        device.Model,
+		IPAddr:       device.IPAddr,
+		Port:         device.Port,
+		ChannelCount: device.ChannelCount,
+		OnlineStatus: device.OnlineStatus,
+		PTZEnabled:   device.PTZEnabled,
+		VoiceEnabled: device.VoiceEnabled,
+		DeptID:       device.DeptID,
+		Location:     device.Location,
+		Status:       device.Status,
+		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
+	}, nil
 }

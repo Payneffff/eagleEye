@@ -58,6 +58,8 @@ import {
   Video,
   Monitor,
   Bell,
+  ShieldCheck,
+  Shield,
   Users,
   Settings,
   Menu,
@@ -75,7 +77,9 @@ const menuItems = [
   { path: '/devices', title: '设备管理', icon: Video },
   { path: '/channels', title: '通道管理', icon: Monitor },
   { path: '/alerts', title: '告警中心', icon: Bell },
+  { path: '/alert-rules', title: '告警规则', icon: Shield },
   { path: '/users', title: '用户管理', icon: Users },
+  { path: '/roles', title: '角色管理', icon: ShieldCheck },
   { path: '/settings', title: '系统设置', icon: Settings },
 ]
 

@@ -41,10 +41,22 @@ const router = createRouter({
           meta: { title: '告警中心', icon: 'Bell' }
         },
         {
+          path: 'alert-rules',
+          name: 'AlertRules',
+          component: () => import('@/views/alert-rules/index.vue'),
+          meta: { title: '告警规则', icon: 'Shield' }
+        },
+        {
           path: 'users',
           name: 'Users',
           component: () => import('@/views/users/index.vue'),
           meta: { title: '用户管理', icon: 'Users' }
+        },
+        {
+          path: 'roles',
+          name: 'Roles',
+          component: () => import('@/views/roles/index.vue'),
+          meta: { title: '角色管理', icon: 'ShieldCheck' }
         },
         {
           path: 'settings',

@@ -10,48 +10,76 @@ import (
 
 // Router 路由器
 type Router struct {
-	authHandler   *handler.AuthHandler
-	userHandler   *handler.UserHandler
-	deviceHandler *handler.DeviceHandler
-	jwtSecret     string
+	authHandler     *handler.AuthHandler
+	userHandler     *handler.UserHandler
+	roleHandler     *handler.RoleHandler
+	deviceHandler   *handler.DeviceHandler
+	channelHandler  *handler.ChannelHandler
+	aiConfigHandler *handler.AIConfigHandler
+	alertHandler    *handler.AlertHandler
+	ptzHandler      *handler.PTZHandler
+	streamHandler   *handler.StreamHandler
+	statsHandler    *handler.StatisticsHandler
+	systemHandler   *handler.SystemHandler
+	wsHandler       *handler.WebSocketHandler
+	openapiHandler  *handler.OpenAPIHandler
+	jwtSecret       string
 }
 
 // NewRouter 创建路由器
 func NewRouter(
 	authHandler *handler.AuthHandler,
 	userHandler *handler.UserHandler,
+	roleHandler *handler.RoleHandler,
 	deviceHandler *handler.DeviceHandler,
+	channelHandler *handler.ChannelHandler,
+	aiConfigHandler *handler.AIConfigHandler,
+	alertHandler *handler.AlertHandler,
+	ptzHandler *handler.PTZHandler,
+	streamHandler *handler.StreamHandler,
+	statsHandler *handler.StatisticsHandler,
+	systemHandler *handler.SystemHandler,
+	wsHandler *handler.WebSocketHandler,
+	openapiHandler *handler.OpenAPIHandler,
 	jwtSecret string,
 ) *Router {
 	return &Router{
-		authHandler:   authHandler,
-		userHandler:   userHandler,
-		deviceHandler: deviceHandler,
-		jwtSecret:     jwtSecret,
+		authHandler:     authHandler,
+		userHandler:     userHandler,
+		roleHandler:     roleHandler,
+		deviceHandler:   deviceHandler,
+		channelHandler:  channelHandler,
+		aiConfigHandler: aiConfigHandler,
+		alertHandler:    alertHandler,
+		ptzHandler:      ptzHandler,
+		streamHandler:   streamHandler,
+		statsHandler:    statsHandler,
+		systemHandler:   systemHandler,
+		wsHandler:       wsHandler,
+		openapiHandler:  openapiHandler,
+		jwtSecret:       jwtSecret,
 	}
 }
 
-// Register 注册路由
+// Register 注册所有路由
 func (r *Router) Register(e *gin.Engine) {
-	// 全局中间件
 	e.Use(middleware.RequestID())
 	e.Use(middleware.PerformanceMonitor())
 	e.Use(middleware.ErrorHandler())
 
-	// 健康检查
 	e.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
 
-	// API路由组
 	api := e.Group("/api/v1")
 	{
-		// 认证路由 (公开)
+		// 认证接口 (公开)
 		auth := api.Group("/auth")
 		{
 			auth.POST("/login", r.authHandler.Login)
 			auth.POST("/logout", r.authHandler.Logout)
 			auth.GET("/me", r.authHandler.GetCurrentUser)
+			auth.PUT("/password", r.authHandler.UpdatePassword)
 		}
 
 		// 需要认证的路由
@@ -69,6 +97,17 @@ func (r *Router) Register(e *gin.Engine) {
 				users.POST("/:id/reset-password", r.userHandler.ResetPassword)
 			}
 
+			// 角色权限
+			roles := authorized.Group("/roles")
+			{
+				roles.GET("", r.roleHandler.List)
+				roles.POST("", r.roleHandler.Create)
+				roles.GET("/:id", r.roleHandler.Get)
+				roles.PUT("/:id", r.roleHandler.Update)
+				roles.DELETE("/:id", r.roleHandler.Delete)
+			}
+			authorized.GET("/permissions/tree", r.roleHandler.GetPermissionTree)
+
 			// 设备管理
 			devices := authorized.Group("/devices")
 			{
@@ -77,16 +116,106 @@ func (r *Router) Register(e *gin.Engine) {
 				devices.GET("/:id", r.deviceHandler.Get)
 				devices.PUT("/:id", r.deviceHandler.Update)
 				devices.DELETE("/:id", r.deviceHandler.Delete)
+				devices.POST("/:id/refresh-status", r.deviceHandler.RefreshStatus)
+				devices.GET("/:device_id/channels", r.channelHandler.ListByDevice)
+				devices.POST("/import", r.deviceHandler.Import)
+			}
+
+			// 通道管理
+			channels := authorized.Group("/channels")
+			{
+				channels.PUT("/:id", r.channelHandler.Update)
+				channels.GET("/:channel_id/ai-config", r.aiConfigHandler.Get)
+				channels.PUT("/:channel_id/ai-config", r.aiConfigHandler.Save)
+				channels.GET("/:channel_id/stream-url", r.streamHandler.GetStreamURL)
+				channels.POST("/:channel_id/record/start", r.streamHandler.StartRecord)
+				channels.POST("/:channel_id/record/stop", r.streamHandler.StopRecord)
+				channels.POST("/:channel_id/snapshot", r.streamHandler.Snapshot)
+				channels.GET("/:channel_id/recordings", r.streamHandler.GetRecordings)
+				
+				// 云台控制
+				channels.POST("/:channel_id/ptz/direction", r.ptzHandler.DirectionControl)
+				channels.POST("/:channel_id/ptz/zoom", r.ptzHandler.ZoomControl)
+				channels.POST("/:channel_id/ptz/focus", r.ptzHandler.FocusControl)
+				channels.POST("/:channel_id/ptz/presets", r.ptzHandler.SetPreset)
+				channels.GET("/:channel_id/ptz/presets", r.ptzHandler.GetPresets)
+				channels.POST("/:channel_id/ptz/presets/:preset_no/call", r.ptzHandler.CallPreset)
+				channels.DELETE("/:channel_id/ptz/presets/:preset_no", r.ptzHandler.DeletePreset)
+			}
+
+			// AI配置
+			authorized.POST("/ai-config/batch", r.aiConfigHandler.BatchUpdate)
+			authorized.GET("/ai-config/detect-types", r.aiConfigHandler.GetDetectTypes)
+
+			// 告警规则
+			alertRules := authorized.Group("/alert-rules")
+			{
+				alertRules.GET("", r.alertHandler.ListRules)
+				alertRules.POST("", r.alertHandler.CreateRule)
+				alertRules.PUT("/:id", r.alertHandler.UpdateRule)
+				alertRules.DELETE("/:id", r.alertHandler.DeleteRule)
+			}
+
+			// 告警记录
+			alerts := authorized.Group("/alerts")
+			{
+				alerts.GET("", r.alertHandler.List)
+				alerts.GET("/:id", r.alertHandler.Get)
+				alerts.POST("/:id/ack", r.alertHandler.Ack)
+				alerts.POST("/:id/handle", r.alertHandler.Handle)
+				alerts.POST("/batch-handle", r.alertHandler.BatchHandle)
+				alerts.GET("/statistics", r.alertHandler.Statistics)
+			}
+
+			// 统计
+			stats := authorized.Group("/statistics")
+			{
+				stats.GET("/dashboard", r.statsHandler.Dashboard)
+				stats.GET("/detection", r.statsHandler.Detection)
+				stats.GET("/device-online", r.statsHandler.DeviceOnlineRate)
+			}
+
+			// 系统管理
+			sys := authorized.Group("/system")
+			{
+				sys.GET("/config", r.systemHandler.GetConfig)
+				sys.PUT("/config", r.systemHandler.UpdateConfig)
+				sys.GET("/logs", r.systemHandler.GetLogs)
+				sys.GET("/services/status", r.systemHandler.GetServiceStatus)
+				sys.GET("/resources", r.systemHandler.GetResources)
 			}
 		}
+
+		// 开放接口 (无需JWT)
+		open := api.Group("/open")
+		{
+			open.POST("/auth/token", r.openapiHandler.GetToken)
+			open.GET("/devices", r.openapiHandler.ListDevices)
+			open.GET("/alerts", r.openapiHandler.ListAlerts)
+			open.POST("/alerts/:id/ack", r.openapiHandler.AckAlert)
+		}
 	}
+
+	// WebSocket
+	e.GET("/ws", r.wsHandler.HandleWebSocket)
 }
 
-// NewRouterWithService 从ServiceProvider创建路由器
+// NewRouterWithService 从ServiceProvider创建完整路由器
 func NewRouterWithService(svcProvider service.ServiceProvider, jwtSecret string) *Router {
-	authHandler := handler.NewAuthHandler(svcProvider.UserService())
-	userHandler := handler.NewUserHandler(svcProvider.UserService())
-	deviceHandler := handler.NewDeviceHandler(svcProvider.DeviceService())
-
-	return NewRouter(authHandler, userHandler, deviceHandler, jwtSecret)
+	return NewRouter(
+		handler.NewAuthHandler(svcProvider.UserService()),
+		handler.NewUserHandler(svcProvider.UserService()),
+		handler.NewRoleHandler(svcProvider.RoleService()),
+		handler.NewDeviceHandler(svcProvider.DeviceService()),
+		handler.NewChannelHandler(svcProvider.ChannelService()),
+		handler.NewAIConfigHandler(svcProvider.AIConfigService()),
+		handler.NewAlertHandler(svcProvider.AlertService(), svcProvider.AlertRuleService()),
+		handler.NewPTZHandler(svcProvider.PTZService()),
+		handler.NewStreamHandler(svcProvider.StreamService()),
+		handler.NewStatisticsHandler(svcProvider.StatisticsService()),
+		handler.NewSystemService(svcProvider.SystemService()),
+		handler.NewWebSocketHandler(),
+		handler.NewOpenAPIHandler(svcProvider.DeviceService(), svcProvider.AlertService()),
+		jwtSecret,
+	)
 }

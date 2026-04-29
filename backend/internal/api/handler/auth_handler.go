@@ -86,3 +86,37 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 
 	response.Success(c, user)
 }
+
+// UpdatePassword 修改密码
+// @Summary 修改密码
+// @Description 修改当前用户密码
+// @Tags 认证
+// @Accept json
+// @Produce json
+// @Param req body request.UpdatePasswordRequest true "密码参数"
+// @Success 200 {object} response.Response
+// @Router /auth/password [put]
+func (h *AuthHandler) UpdatePassword(c *gin.Context) {
+	userID, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, errorx.ErrUnauthorized, "未登录")
+		return
+	}
+
+	var req request.UpdatePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "参数错误: "+err.Error())
+		return
+	}
+
+	if err := h.userService.UpdatePassword(c.Request.Context(), userID.(uint64), req.OldPassword, req.NewPassword); err != nil {
+		if bizErr, ok := errorx.IsBusinessError(err); ok {
+			response.Error(c, bizErr.Code, bizErr.Message)
+			return
+		}
+		response.Error(c, errorx.ErrInternal, "修改密码失败")
+		return
+	}
+
+	response.Success(c, nil)
+}
