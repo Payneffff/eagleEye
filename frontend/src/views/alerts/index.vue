@@ -1,276 +1,108 @@
 <template>
-  <div class="alerts-page">
-    <div class="page-header">
-      <h2>告警中心</h2>
-    </div>
-
-    <!-- 告警统计 -->
-    <div class="alert-stats">
-      <div class="stat-item urgent">
-        <span class="stat-number">3</span>
-        <span class="stat-label">紧急告警</span>
-      </div>
-      <div class="stat-item important">
-        <span class="stat-number">8</span>
-        <span class="stat-label">重要告警</span>
-      </div>
-      <div class="stat-item normal">
-        <span class="stat-number">15</span>
-        <span class="stat-label">一般告警</span>
-      </div>
-      <div class="stat-item pending">
-        <span class="stat-number">5</span>
-        <span class="stat-label">待处理</span>
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-gray-900">告警中心</h1>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center rounded-lg border bg-white p-1">
+          <button
+            v-for="tab in tabs"
+            :key="tab.value"
+            :class="[
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-all',
+              activeTab === tab.value ? 'bg-primary text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            ]"
+            @click="activeTab = tab.value"
+          >
+            {{ tab.label }}
+            <span v-if="tab.count" class="ml-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] text-white">{{ tab.count }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- 告警列表 -->
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>告警编号</th>
-            <th>告警类型</th>
-            <th>告警级别</th>
-            <th>通道</th>
-            <th>置信度</th>
-            <th>告警时间</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="alert in alertList" :key="alert.id">
-            <td>{{ alert.alert_no }}</td>
-            <td>{{ getAlertTypeName(alert.alert_type) }}</td>
-            <td>
-              <span class="level-badge" :class="`level-${alert.alert_level}`">
-                {{ alert.alert_level === 1 ? '紧急' : alert.alert_level === 2 ? '重要' : '一般' }}
+    <div class="grid grid-cols-4 gap-4">
+      <div v-for="(stat, idx) in statsCards" :key="idx" class="rounded-xl bg-white p-4 shadow-sm">
+        <p class="text-xs text-gray-500">{{ stat.label }}</p>
+        <p class="mt-1 text-2xl font-bold" :class="stat.color">{{ stat.value }}</p>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div
+        v-for="alert in alertList"
+        :key="alert.id"
+        class="group rounded-xl border bg-white p-4 shadow-sm transition-all hover:shadow-md"
+      >
+        <div class="flex items-start gap-4">
+          <div
+            :class="[
+              'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+              alert.level === 1 ? 'bg-red-100 text-red-600' :
+              alert.level === 2 ? 'bg-orange-100 text-orange-600' :
+              alert.level === 3 ? 'bg-blue-100 text-blue-600' :
+              'bg-gray-100 text-gray-500'
+            ]"
+          >
+            <AlertTriangle class="h-5 w-5" />
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between">
+              <h3 class="font-medium text-gray-900">{{ alert.title }}</h3>
+              <span
+                :class="[
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  alert.status === 0 ? 'bg-yellow-50 text-yellow-700' :
+                  alert.status === 1 ? 'bg-blue-50 text-blue-700' :
+                  'bg-green-50 text-green-700'
+                ]"
+              >
+                {{ statusMap[alert.status] }}
               </span>
-            </td>
-            <td>{{ alert.channel_name }}</td>
-            <td>{{ (alert.confidence * 100).toFixed(1) }}%</td>
-            <td>{{ alert.alert_time }}</td>
-            <td>
-              <span class="status-badge" :class="`status-${alert.status}`">
-                {{ alert.status === 0 ? '未处理' : alert.status === 1 ? '处理中' : '已处理' }}
-              </span>
-            </td>
-            <td>
-              <button class="btn-text" @click="viewAlert(alert)">查看</button>
-              <button class="btn-text" @click="handleAlert(alert.id)">处理</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">{{ alert.content }}</p>
+            <div class="mt-2 flex items-center gap-4 text-xs text-gray-400">
+              <span>{{ alert.channel }}</span>
+              <span>置信度: {{ (alert.confidence * 100).toFixed(0) }}%</span>
+              <span>{{ alert.time }}</span>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+            <button class="rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors">确认</button>
+            <button class="rounded-lg px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 transition-colors">处理</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { Alert } from '@/types'
+import { AlertTriangle } from 'lucide-vue-next'
 
-const alertList = ref<Alert[]>([
-  {
-    id: 1,
-    alert_no: 'ALT-20260429-001',
-    channel_id: 1,
-    channel_name: '大门通道1',
-    device_name: '大门摄像头',
-    alert_type: 'person_intrusion',
-    alert_level: 2,
-    alert_title: '检测到人员入侵',
-    alert_content: '在检测区域内发现人员',
-    confidence: 0.95,
-    snapshot_url: '',
-    status: 0,
-    alert_time: '2026-04-29 14:30:25'
-  },
-  {
-    id: 2,
-    alert_no: 'ALT-20260429-002',
-    channel_id: 2,
-    channel_name: '仓库通道1',
-    device_name: '仓库摄像头',
-    alert_type: 'helmet_missing',
-    alert_level: 1,
-    alert_title: '未佩戴安全帽',
-    alert_content: '检测到人员未佩戴安全帽',
-    confidence: 0.88,
-    snapshot_url: '',
-    status: 0,
-    alert_time: '2026-04-29 14:25:10'
-  },
-  {
-    id: 3,
-    alert_no: 'ALT-20260429-003',
-    channel_id: 3,
-    channel_name: '车间通道1',
-    device_name: '车间摄像头',
-    alert_type: 'vest_missing',
-    alert_level: 2,
-    alert_title: '未穿反光衣',
-    alert_content: '检测到人员未穿反光衣',
-    confidence: 0.92,
-    snapshot_url: '',
-    status: 1,
-    alert_time: '2026-04-29 14:20:05'
-  }
+const activeTab = ref('all')
+const statusMap: Record<number, string> = { 0: '待处理', 1: '已确认', 2: '已处理' }
+
+const tabs = [
+  { label: '全部', value: 'all', count: 23 },
+  { label: '待处理', value: 'pending', count: 8 },
+  { label: '紧急', value: 'urgent', count: 2 },
+]
+
+const statsCards = [
+  { label: '今日告警总数', value: 23, color: 'text-gray-900' },
+  { label: '待处理', value: 8, color: 'text-warning' },
+  { label: '已确认', value: 12, color: 'text-blue-600' },
+  { label: '已处理', value: 3, color: 'text-green-600' },
+]
+
+const alertList = ref([
+  { id: 1, title: '未戴安全帽检测', content: '生产车间-03 检测到人员未佩戴安全帽，AI置信度 92%', channel: '生产车间-03', confidence: 0.92, level: 2, status: 0, time: '2分钟前' },
+  { id: 2, title: '人员入侵预警', content: '仓库A区-01 检测到非授权人员进入限制区域', channel: '仓库A区-01', confidence: 0.87, level: 1, status: 0, time: '8分钟前' },
+  { id: 3, title: '未穿反光衣', content: '生产车间-02 检测到作业人员未穿反光背心', channel: '生产车间-02', confidence: 0.85, level: 3, status: 1, time: '15分钟前' },
+  { id: 4, title: '区域占用提醒', content: '停车场-01 消防通道被车辆占用超过30分钟', channel: '停车场-01', confidence: 0.95, level: 4, status: 2, time: '32分钟前' },
+  { id: 5, title: '烟火预警', content: '仓库B区检测到疑似烟雾信号，建议立即核查', channel: '仓库B区-02', confidence: 0.78, level: 1, status: 0, time: '45分钟前' },
 ])
-
-const alertTypeMap: Record<string, string> = {
-  person_intrusion: '人员入侵',
-  helmet_missing: '未戴安全帽',
-  vest_missing: '未穿反光衣',
-  vehicle_intrusion: '车辆入侵',
-  fire_detected: '火灾检测',
-  gather_detected: '人员聚集'
-}
-
-function getAlertTypeName(type: string): string {
-  return alertTypeMap[type] || type
-}
-
-function viewAlert(alert: Alert) {
-  console.log('查看告警', alert)
-}
-
-function handleAlert(id: number) {
-  console.log('处理告警', id)
-}
 </script>
-
-<style scoped>
-.alerts-page {
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 24px;
-}
-
-.page-header h2 {
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-}
-
-.alert-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.stat-item {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.stat-number {
-  font-size: 32px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #666;
-}
-
-.stat-item.urgent .stat-number { color: #ff4d4f; }
-.stat-item.important .stat-number { color: #fa8c16; }
-.stat-item.normal .stat-number { color: #52c41a; }
-.stat-item.pending .stat-number { color: #1890ff; }
-
-.table-container {
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 16px;
-  text-align: left;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.data-table th {
-  background: #fafafa;
-  font-weight: 600;
-  color: #333;
-}
-
-.data-table tr:hover {
-  background: #f5f7fa;
-}
-
-.level-badge {
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.level-badge.level-1 {
-  background: #fff1f0;
-  color: #ff4d4f;
-}
-
-.level-badge.level-2 {
-  background: #fff7e6;
-  color: #fa8c16;
-}
-
-.level-badge.level-3 {
-  background: #f6ffed;
-  color: #52c41a;
-}
-
-.status-badge {
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
-.status-badge.status-0 {
-  background: #fff1f0;
-  color: #ff4d4f;
-}
-
-.status-badge.status-1 {
-  background: #e6f7ff;
-  color: #1890ff;
-}
-
-.status-badge.status-2 {
-  background: #f6ffed;
-  color: #52c41a;
-}
-
-.btn-text {
-  padding: 4px 12px;
-  background: none;
-  border: none;
-  color: #667eea;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.btn-text:hover {
-  text-decoration: underline;
-}
-</style>

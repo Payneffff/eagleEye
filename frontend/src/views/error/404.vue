@@ -1,51 +1,15 @@
 <template>
-  <div class="error-page">
-    <div class="error-content">
-      <h1>404</h1>
-      <p>页面未找到</p>
-      <router-link to="/" class="back-home">返回首页</router-link>
+  <div class="flex min-h-screen items-center justify-center bg-gray-50">
+    <div class="text-center">
+      <h1 class="text-8xl font-black text-primary/20">404</h1>
+      <p class="mt-2 text-xl font-semibold text-gray-700">页面未找到</p>
+      <p class="mt-1 text-sm text-gray-400">您访问的页面不存在或已被移除</p>
+      <button
+        class="mt-6 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:shadow-md transition-all"
+        @click="$router.push('/')"
+      >
+        返回首页
+      </button>
     </div>
   </div>
 </template>
-
-<style scoped>
-.error-page {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.error-content {
-  text-align: center;
-}
-
-.error-content h1 {
-  font-size: 120px;
-  font-weight: 700;
-  color: #667eea;
-  margin-bottom: 16px;
-}
-
-.error-content p {
-  font-size: 24px;
-  color: #666;
-  margin-bottom: 32px;
-}
-
-.back-home {
-  display: inline-block;
-  padding: 12px 32px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  text-decoration: none;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: opacity 0.3s;
-}
-
-.back-home:hover {
-  opacity: 0.9;
-}
-</style>

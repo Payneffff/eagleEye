@@ -1,48 +1,60 @@
 <template>
-  <div class="layout">
-    <!-- 侧边栏 -->
-    <aside class="sidebar" :class="{ collapsed: isCollapsed }">
-      <div class="logo">
-        <img src="/vite.svg" alt="logo" />
-        <span v-if="!isCollapsed">EagleEye</span>
+  <div class="flex h-screen w-screen">
+    <aside
+      class="h-full bg-sidebar text-white transition-all duration-300 flex flex-col"
+      :class="isCollapsed ? 'w-16' : 'w-56'"
+    >
+      <div class="flex h-16 items-center justify-center gap-3 border-b border-white/10">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary">
+          <Eye class="h-5 w-5" />
+        </div>
+        <span v-if="!isCollapsed" class="text-lg font-semibold tracking-wide">EagleEye</span>
       </div>
-      
-      <nav class="menu">
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4">
         <router-link
           v-for="item in menuItems"
           :key="item.path"
           :to="item.path"
-          class="menu-item"
-          :class="{ active: $route.path === item.path }"
+          class="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-sidebar-hover hover:text-white"
+          :class="{ 'bg-primary/20 text-white': $route.path === item.path }"
         >
-          <component :is="item.icon" class="menu-icon" />
+          <component :is="item.icon" class="h-5 w-5 shrink-0" />
           <span v-if="!isCollapsed">{{ item.title }}</span>
         </router-link>
       </nav>
     </aside>
 
-    <!-- 主内容区 -->
-    <div class="main">
-      <!-- 顶部导航 -->
-      <header class="header">
-        <button class="collapse-btn" @click="toggleSidebar">
-          <Menu v-if="!isCollapsed" />
-          <MenuOpen v-else />
+    <div class="flex flex-1 flex-col overflow-hidden bg-gray-50">
+      <header class="flex h-16 items-center justify-between border-b bg-white px-6 shadow-sm">
+        <button
+          class="rounded-md p-2 text-gray-500 transition-colors hover:bg-gray-100"
+          @click="toggleSidebar"
+        >
+          <Menu v-if="!isCollapsed" class="h-5 w-5" />
+          <MenuOpen v-else class="h-5 w-5" />
         </button>
-        
-        <div class="header-right">
-          <div class="user-info">
-            <span>{{ authStore.user?.nickname || authStore.user?.username }}</span>
-            <button class="logout-btn" @click="handleLogout">
-              <LogOut />
-              退出
-            </button>
+
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2 text-sm text-gray-600">
+            <Avatar class="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-secondary p-0.5">
+              <div class="flex h-full w-full items-center justify-center rounded-full bg-white text-xs font-bold text-primary">
+                {{ (authStore.user?.nickname || authStore.user?.username || '?').charAt(0).toUpperCase() }}
+              </div>
+            </Avatar>
+            <span class="font-medium">{{ authStore.user?.nickname || authStore.user?.username }}</span>
           </div>
+          <button
+            class="flex items-center gap-1.5 rounded-md bg-gray-100 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-200"
+            @click="handleLogout"
+          >
+            <LogOut class="h-4 w-4" />
+            退出
+          </button>
         </div>
       </header>
 
-      <!-- 内容区 -->
-      <main class="content">
+      <main class="flex-1 overflow-y-auto p-6">
         <router-view />
       </main>
     </div>
@@ -64,12 +76,12 @@ import {
   Settings,
   Menu,
   MenuOpen,
-  LogOut
+  LogOut,
+  Eye,
 } from 'lucide-vue-next'
 
 const router = useRouter()
 const authStore = useAuthStore()
-
 const isCollapsed = ref(false)
 
 const menuItems = [
@@ -92,129 +104,3 @@ function handleLogout() {
   router.push('/login')
 }
 </script>
-
-<style scoped>
-.layout {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-
-.sidebar {
-  width: 220px;
-  height: 100%;
-  background: #1a1a2e;
-  color: #fff;
-  transition: width 0.3s;
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar.collapsed {
-  width: 64px;
-}
-
-.logo {
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.logo img {
-  width: 32px;
-  height: 32px;
-}
-
-.logo span {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.menu {
-  flex: 1;
-  padding: 16px 0;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 24px;
-  color: rgba(255, 255, 255, 0.7);
-  text-decoration: none;
-  transition: all 0.3s;
-}
-
-.menu-item:hover,
-.menu-item.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.menu-icon {
-  width: 20px;
-  height: 20px;
-}
-
-.main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: #f5f7fa;
-}
-
-.header {
-  height: 64px;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 24px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-
-.collapse-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #666;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.logout-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #f5f5f5;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  color: #666;
-  transition: all 0.3s;
-}
-
-.logout-btn:hover {
-  background: #e0e0e0;
-}
-
-.content {
-  flex: 1;
-  padding: 24px;
-  overflow-y: auto;
-}
-</style>

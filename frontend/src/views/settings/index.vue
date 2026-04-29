@@ -1,197 +1,87 @@
 <template>
-  <div class="settings-page">
-    <div class="page-header">
-      <h2>系统设置</h2>
-    </div>
+  <div class="space-y-6">
+    <h1 class="text-2xl font-bold text-gray-900">系统设置</h1>
 
-    <div class="settings-grid">
-      <div class="setting-card">
-        <h3>基本设置</h3>
-        <div class="form-group">
-          <label>系统名称</label>
-          <input type="text" value="EagleEye 安防监控系统" />
-        </div>
-        <div class="form-group">
-          <label>系统Logo</label>
-          <div class="logo-upload">
-            <img src="/vite.svg" alt="logo" />
-            <button class="btn-text">更换Logo</button>
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">基本配置</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">系统名称</label>
+            <input type="text" value="EagleEye 安防监控系统" class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">AI引擎地址</label>
+            <input type="text" value="http://localhost:8004" class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">默认检测置信度</label>
+            <input type="range" min="0" max="100" value="70" class="w-full accent-primary" />
+            <p class="mt-1 text-xs text-gray-400">当前值: 0.70</p>
           </div>
         </div>
       </div>
 
-      <div class="setting-card">
-        <h3>存储设置</h3>
-        <div class="form-group">
-          <label>录像存储路径</label>
-          <input type="text" value="/data/recordings" />
-        </div>
-        <div class="form-group">
-          <label>存储保留天数</label>
-          <input type="number" value="30" />
-        </div>
-        <div class="form-group">
-          <label>告警截图存储路径</label>
-          <input type="text" value="/data/snapshots" />
-        </div>
-      </div>
-
-      <div class="setting-card">
-        <h3>AI设置</h3>
-        <div class="form-group">
-          <label>默认置信度阈值</label>
-          <input type="number" value="0.5" step="0.1" min="0" max="1" />
-        </div>
-        <div class="form-group">
-          <label>检测间隔(秒)</label>
-          <input type="number" value="1" />
-        </div>
-        <div class="form-group">
-          <label>告警抑制时间(秒)</label>
-          <input type="number" value="60" />
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">告警配置</h2>
+        <div class="space-y-4">
+          <div class="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-3">
+            <span class="text-sm text-gray-700">站内通知</span>
+            <button class="relative h-6 w-11 rounded-full bg-primary transition-colors">
+              <span class="absolute right-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-3">
+            <span class="text-sm text-gray-700">WebSocket推送</span>
+            <button class="relative h-6 w-11 rounded-full bg-primary transition-colors">
+              <span class="absolute right-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-3">
+            <span class="text-sm text-gray-700">Webhook通知</span>
+            <button class="relative h-6 w-11 rounded-full bg-gray-300 transition-colors">
+              <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm"></span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="setting-card">
-        <h3>通知设置</h3>
-        <div class="form-group checkbox">
-          <input type="checkbox" id="notify_websocket" checked />
-          <label for="notify_websocket">启用WebSocket实时推送</label>
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">存储配置</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">截图保存路径</label>
+            <input type="text" value="/data/eagleeye/snapshots/" class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">录像保存天数</label>
+            <input type="number" value="30" class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">存储清理策略</label>
+            <select class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary">
+              <option>自动清理过期数据</option>
+              <option>仅警告不自动删除</option>
+              <option>手动管理</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group checkbox">
-          <input type="checkbox" id="notify_email" />
-          <label for="notify_email">启用邮件通知</label>
-        </div>
-        <div class="form-group checkbox">
-          <input type="checkbox" id="notify_sms" />
-          <label for="notify_sms">启用短信通知</label>
+      </div>
+
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">系统信息</h2>
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between"><span class="text-gray-500">版本</span><span class="font-medium text-gray-900">v1.0.0</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Go版本</span><span class="font-mono text-gray-700">go1.24.2</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Vue版本</span><span class="font-mono text-gray-700">3.5.32</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">启动时间</span><span class="font-mono text-gray-700">{{ new Date().toLocaleString() }}</span></div>
         </div>
       </div>
     </div>
 
-    <div class="form-actions">
-      <button class="btn-primary">保存设置</button>
-      <button class="btn-default">重置</button>
+    <div class="flex justify-end gap-3">
+      <button class="rounded-lg border px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">重置</button>
+      <button class="rounded-lg bg-gradient-to-r from-primary to-secondary px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:shadow-md transition-all">保存配置</button>
     </div>
   </div>
 </template>
-
-<style scoped>
-.settings-page {
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 24px;
-}
-
-.page-header h2 {
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-}
-
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  margin-bottom: 24px;
-}
-
-.setting-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.setting-card h3 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  color: #333;
-  font-size: 14px;
-}
-
-.form-group input[type="text"],
-.form-group input[type="number"] {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
-}
-
-.form-group.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.form-group.checkbox label {
-  margin-bottom: 0;
-}
-
-.logo-upload {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.logo-upload img {
-  width: 64px;
-  height: 64px;
-}
-
-.btn-text {
-  padding: 6px 12px;
-  background: none;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  color: #667eea;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.form-actions {
-  display: flex;
-  gap: 16px;
-}
-
-.btn-primary {
-  padding: 12px 32px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: opacity 0.3s;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-}
-
-.btn-default {
-  padding: 12px 32px;
-  background: #fff;
-  color: #666;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-}
-</style>

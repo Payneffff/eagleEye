@@ -1,41 +1,40 @@
 <template>
-  <div class="users-page">
-    <div class="page-header">
-      <h2>用户管理</h2>
-      <button class="btn-primary" @click="showAddModal = true">
-        <Plus />
-        添加用户
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-gray-900">用户管理</h1>
+      <button class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:shadow-md transition-all" @click="showAddModal = true">
+        <Plus class="h-4 w-4" /> 添加用户
       </button>
     </div>
 
-    <div class="table-container">
-      <table class="data-table">
+    <div class="overflow-hidden rounded-xl border bg-white shadow-sm">
+      <table class="w-full">
         <thead>
-          <tr>
-            <th>用户名</th>
-            <th>昵称</th>
-            <th>邮箱</th>
-            <th>手机号</th>
-            <th>状态</th>
-            <th>创建时间</th>
-            <th>操作</th>
+          <tr class="border-b bg-gray-50/50">
+            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">用户名</th>
+            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">昵称</th>
+            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">邮箱</th>
+            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">手机号</th>
+            <th class="px-5 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">状态</th>
+            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">创建时间</th>
+            <th class="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">操作</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="user in userList" :key="user.id">
-            <td>{{ user.username }}</td>
-            <td>{{ user.nickname }}</td>
-            <td>{{ user.email }}</td>
-            <td>{{ user.phone }}</td>
-            <td>
-              <span class="status-badge" :class="user.status === 1 ? 'enabled' : 'disabled'">
+        <tbody class="divide-y divide-gray-100">
+          <tr v-for="user in userList" :key="user.id" class="transition-colors hover:bg-gray-50/50">
+            <td class="px-5 py-4 text-sm font-medium text-gray-900">{{ user.username }}</td>
+            <td class="px-5 py-4 text-sm text-gray-700">{{ user.nickname }}</td>
+            <td class="px-5 py-4 text-sm text-gray-600">{{ user.email || '-' }}</td>
+            <td class="px-5 py-4 text-sm text-gray-600">{{ user.phone || '-' }}</td>
+            <td class="px-5 py-4 text-center">
+              <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', user.status === 1 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600']">
                 {{ user.status === 1 ? '启用' : '禁用' }}
               </span>
             </td>
-            <td>{{ user.created_at }}</td>
-            <td>
-              <button class="btn-text" @click="editUser(user)">编辑</button>
-              <button class="btn-text danger" @click="deleteUser(user.id)">删除</button>
+            <td class="px-5 py-4 text-sm text-gray-500">{{ user.created_at }}</td>
+            <td class="px-5 py-4 text-right">
+              <button class="text-sm text-primary hover:underline mr-3" @click="editUser(user)">编辑</button>
+              <button class="text-sm text-danger hover:underline" @click="deleteUser(user.id)">删除</button>
             </td>
           </tr>
         </tbody>
@@ -47,147 +46,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import type { UserInfo } from '@/types'
 
 const showAddModal = ref(false)
-
-const userList = ref<(UserInfo & { email: string; phone: string; status: number; created_at: string })[]>([
-  {
-    id: 1,
-    username: 'admin',
-    nickname: '管理员',
-    email: 'admin@example.com',
-    phone: '13800138000',
-    avatar: '',
-    status: 1,
-    created_at: '2026-01-01'
-  },
-  {
-    id: 2,
-    username: 'operator',
-    nickname: '操作员',
-    email: 'operator@example.com',
-    phone: '13800138001',
-    avatar: '',
-    status: 1,
-    created_at: '2026-01-02'
-  },
-  {
-    id: 3,
-    username: 'viewer',
-    nickname: '观察员',
-    email: 'viewer@example.com',
-    phone: '13800138002',
-    avatar: '',
-    status: 1,
-    created_at: '2026-01-03'
-  }
+const userList = ref([
+  { id: 1, username: 'admin', nickname: '系统管理员', email: 'admin@eagleeye.com', phone: '13800138000', status: 1, created_at: '2026-01-01' },
+  { id: 2, username: 'security', nickname: '安全员', email: 'security@eagleeye.com', phone: '13800138001', status: 1, created_at: '2026-01-02' },
+  { id: 3, username: 'operator', nickname: '操作员A', email: '', phone: '13800138002', status: 1, created_at: '2026-01-03' },
+  { id: 4, username: 'viewer', nickname: '观察员', email: 'viewer@eagleeye.com', phone: '', status: 0, created_at: '2026-01-04' },
 ])
 
-function editUser(user: any) {
-  console.log('编辑用户', user)
-}
-
+function editUser(user: any) { console.log('编辑用户', user) }
 function deleteUser(id: number) {
-  console.log('删除用户', id)
+  if (confirm('确定删除该用户？')) userList.value = userList.value.filter(u => u.id !== id)
 }
 </script>
-
-<style scoped>
-.users-page {
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.page-header h2 {
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-}
-
-.btn-primary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: opacity 0.3s;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-}
-
-.table-container {
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 16px;
-  text-align: left;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.data-table th {
-  background: #fafafa;
-  font-weight: 600;
-  color: #333;
-}
-
-.data-table tr:hover {
-  background: #f5f7fa;
-}
-
-.status-badge {
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
-.status-badge.enabled {
-  background: #f6ffed;
-  color: #52c41a;
-}
-
-.status-badge.disabled {
-  background: #fff1f0;
-  color: #ff4d4f;
-}
-
-.btn-text {
-  padding: 4px 12px;
-  background: none;
-  border: none;
-  color: #667eea;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.btn-text.danger {
-  color: #ff4d4f;
-}
-
-.btn-text:hover {
-  text-decoration: underline;
-}
-</style>

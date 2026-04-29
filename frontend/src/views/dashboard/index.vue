@@ -1,101 +1,148 @@
 <template>
-  <div class="dashboard">
-    <h2 class="page-title">系统概览</h2>
-    
-    <!-- 统计卡片 -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon device">
-          <Video />
-        </div>
-        <div class="stat-info">
-          <span class="stat-value">{{ stats.devices.total }}</span>
-          <span class="stat-label">设备总数</span>
-        </div>
-        <div class="stat-status">
-          <span class="online">{{ stats.devices.online }} 在线</span>
-          <span class="offline">{{ stats.devices.offline }} 离线</span>
-        </div>
-      </div>
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-gray-900">工作台</h1>
+      <span class="text-sm text-gray-500">{{ currentTime }}</span>
+    </div>
 
-      <div class="stat-card">
-        <div class="stat-icon channel">
-          <Monitor />
+    <div class="grid grid-cols-4 gap-5">
+      <div
+        v-for="(stat, idx) in stats"
+        :key="idx"
+        class="rounded-xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+      >
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">{{ stat.label }}</p>
+            <p class="mt-1 text-3xl font-bold" :class="stat.color">{{ stat.value }}</p>
+          </div>
+          <div :class="['flex h-12 w-12 items-center justify-center rounded-xl', stat.bg]">
+            <component :is="stat.icon" class="h-6 w-6 text-white" />
+          </div>
         </div>
-        <div class="stat-info">
-          <span class="stat-value">{{ stats.channels.total }}</span>
-          <span class="stat-label">通道总数</span>
-        </div>
-        <div class="stat-status">
-          <span class="online">{{ stats.channels.ai_enabled }} AI启用</span>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon alert">
-          <Bell />
-        </div>
-        <div class="stat-info">
-          <span class="stat-value">{{ stats.alerts.today }}</span>
-          <span class="stat-label">今日告警</span>
-        </div>
-        <div class="stat-status">
-          <span class="pending">{{ stats.alerts.pending }} 待处理</span>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon storage">
-          <HardDrive />
-        </div>
-        <div class="stat-info">
-          <span class="stat-value">{{ stats.storage.usage_rate }}%</span>
-          <span class="stat-label">存储使用</span>
-        </div>
-        <div class="stat-status">
-          <span>{{ stats.storage.used }}GB / {{ stats.storage.total }}GB</span>
+        <div class="mt-3 flex items-center gap-1 text-xs" :class="stat.trend > 0 ? 'text-green-600' : 'text-red-500'">
+          <TrendingUp v-if="stat.trend > 0" class="h-3.5 w-3.5" />
+          <TrendingDown v-else class="h-3.5 w-3.5" />
+          {{ Math.abs(stat.trend) }}% 较昨日
         </div>
       </div>
     </div>
 
-    <!-- 实时监控 -->
-    <div class="monitor-section">
-      <div class="section-header">
-        <h3>实时监控</h3>
-        <router-link to="/channels" class="view-all">查看全部</router-link>
-      </div>
-      
-      <div class="video-grid">
-        <div v-for="i in 4" :key="i" class="video-card">
-          <div class="video-placeholder">
-            <Video />
-            <span>通道 {{ i }}</span>
-          </div>
-          <div class="video-info">
-            <span class="channel-name">摄像头 {{ i }}</span>
-            <span class="channel-status online">在线</span>
+    <div class="grid grid-cols-3 gap-5">
+      <div class="col-span-2 rounded-xl border bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-base font-semibold text-gray-900">实时监控</h2>
+          <span class="flex items-center gap-1.5 text-xs text-green-600">
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-green-500"></span>
+            </span>
+            在线运行中
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div
+            v-for="ch in liveChannels"
+            :key="ch.id"
+            class="group relative aspect-video overflow-hidden rounded-lg bg-gray-900 cursor-pointer"
+          >
+            <div class="absolute inset-0 flex items-center justify-center text-gray-600">
+              <Video class="h-10 w-10 opacity-30" />
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
+              <p class="text-sm font-medium text-white">{{ ch.name }}</p>
+              <p class="text-xs text-white/60">{{ ch.location }} · {{ ch.status }}</p>
+            </div>
+            <div class="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-xs text-white backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100">
+              <Eye class="h-3 w-3" /> 点击预览
+            </div>
           </div>
         </div>
       </div>
+
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">最新告警</h2>
+        <div class="space-y-3">
+          <div
+            v-for="alert in recentAlerts"
+            :key="alert.id"
+            class="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-gray-50"
+          >
+            <div
+              :class="[
+                'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                alert.level === 1 ? 'bg-red-100 text-red-600' :
+                alert.level === 2 ? 'bg-orange-100 text-orange-600' :
+                'bg-blue-100 text-blue-600'
+              ]"
+            >
+              <AlertTriangle class="h-4 w-4" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-gray-900">{{ alert.title }}</p>
+              <p class="mt-0.5 truncate text-xs text-gray-500">{{ alert.channel }} · {{ alert.time }}</p>
+            </div>
+          </div>
+        </div>
+        <button class="mt-4 w-full rounded-lg border py-2 text-sm text-primary hover:bg-primary/5 transition-colors">
+          查看全部告警
+        </button>
+      </div>
     </div>
 
-    <!-- 最近告警 -->
-    <div class="alert-section">
-      <div class="section-header">
-        <h3>最近告警</h3>
-        <router-link to="/alerts" class="view-all">查看全部</router-link>
+    <div class="grid grid-cols-3 gap-5">
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">设备状态分布</h2>
+        <div class="space-y-3">
+          <div v-for="item in deviceStats" :key="item.label">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-gray-600">{{ item.label }}</span>
+              <span class="font-medium">{{ item.count }} 台</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-gray-100">
+              <div
+                class="h-2 rounded-full transition-all"
+                :class="item.barColor"
+                :style="{ width: item.percent + '%' }"
+              ></div>
+            </div>
+          </div>
+        </div>
       </div>
-      
-      <div class="alert-list">
-        <div v-for="alert in recentAlerts" :key="alert.id" class="alert-item">
-          <div class="alert-level" :class="`level-${alert.alert_level}`">
-            {{ alert.alert_level === 1 ? '紧急' : alert.alert_level === 2 ? '重要' : '一般' }}
+
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">AI识别统计</h2>
+        <div class="space-y-3">
+          <div
+            v-for="item in aiStats"
+            :key="item.type"
+            class="flex items-center justify-between rounded-lg px-3 py-2"
+          >
+            <div class="flex items-center gap-2">
+              <div class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: item.color }"></div>
+              <span class="text-sm text-gray-700">{{ item.name }}</span>
+            </div>
+            <span class="text-sm font-semibold text-gray-900">{{ item.count }}</span>
           </div>
-          <div class="alert-content">
-            <p class="alert-title">{{ alert.alert_title }}</p>
-            <p class="alert-time">{{ alert.alert_time }}</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-gray-900">系统资源</h2>
+        <div class="space-y-4">
+          <div v-for="res in resources" :key="res.label">
+            <div class="mb-1 flex items-center justify-between text-sm">
+              <span class="text-gray-600">{{ res.label }}</span>
+              <span class="font-medium" :class="res.valueColor">{{ res.value }}{{ res.unit }}</span>
+            </div>
+            <div class="h-2 rounded-full bg-gray-100">
+              <div
+                class="h-2 rounded-full transition-all"
+                :class="res.barColor"
+                :style="{ width: res.percent + '%' }"
+              ></div>
+            </div>
           </div>
-          <div class="alert-channel">{{ alert.channel_name }}</div>
         </div>
       </div>
     </div>
@@ -103,283 +150,72 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { Video, Monitor, Bell, HardDrive } from 'lucide-vue-next'
-import type { Alert } from '@/types'
+import { ref, onMounted, onUnmounted } from 'vue'
+import {
+  Video, Eye, TrendingUp, TrendingDown,
+  AlertTriangle, Monitor, Users, Shield, Activity, Cpu, HardDrive, Wifi
+} from 'lucide-vue-next'
 
-const stats = reactive({
-  devices: {
-    total: 50,
-    online: 48,
-    offline: 2
-  },
-  channels: {
-    total: 50,
-    ai_enabled: 40
-  },
-  alerts: {
-    today: 12,
-    pending: 3
-  },
-  storage: {
-    total: 2000,
-    used: 1500,
-    usage_rate: 75
-  }
+const currentTime = ref('')
+
+let timer: ReturnType<typeof setInterval>
+
+function updateTime() {
+  const now = new Date()
+  currentTime.value = now.toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  })
+}
+
+onMounted(() => {
+  updateTime()
+  timer = setInterval(updateTime, 1000)
 })
 
-const recentAlerts = ref<Alert[]>([
-  {
-    id: 1,
-    alert_no: 'ALT-20260429-001',
-    channel_id: 1,
-    channel_name: '大门通道1',
-    device_name: '大门摄像头',
-    alert_type: 'person_intrusion',
-    alert_level: 2,
-    alert_title: '检测到人员入侵',
-    alert_content: '在检测区域内发现人员',
-    confidence: 0.95,
-    snapshot_url: '',
-    status: 0,
-    alert_time: '2026-04-29 14:30:25'
-  },
-  {
-    id: 2,
-    alert_no: 'ALT-20260429-002',
-    channel_id: 2,
-    channel_name: '仓库通道1',
-    device_name: '仓库摄像头',
-    alert_type: 'helmet_missing',
-    alert_level: 1,
-    alert_title: '未佩戴安全帽',
-    alert_content: '检测到人员未佩戴安全帽',
-    confidence: 0.88,
-    snapshot_url: '',
-    status: 0,
-    alert_time: '2026-04-29 14:25:10'
-  },
-  {
-    id: 3,
-    alert_no: 'ALT-20260429-003',
-    channel_id: 3,
-    channel_name: '车间通道1',
-    device_name: '车间摄像头',
-    alert_type: 'vest_missing',
-    alert_level: 2,
-    alert_title: '未穿反光衣',
-    alert_content: '检测到人员未穿反光衣',
-    confidence: 0.92,
-    snapshot_url: '',
-    status: 1,
-    alert_time: '2026-04-29 14:20:05'
-  }
-])
+onUnmounted(() => clearInterval(timer))
+
+const stats = [
+  { label: '设备总数', value: 50, icon: Monitor, color: 'text-primary', bg: 'bg-primary/10', trend: 8 },
+  { label: '在线设备', value: 48, color: 'text-success', bg: 'bg-green-50', icon: Wifi, trend: 2 },
+  { label: '今日告警', value: 23, color: 'text-danger', bg: 'bg-red-50', icon: AlertTriangle, trend: -12 },
+  { label: 'AI识别次数', value: 18420, color: 'text-secondary', bg: 'bg-purple-50', icon: Activity, trend: 15 },
+]
+
+const liveChannels = [
+  { id: 1, name: '大门入口', location: 'A区大门', status: '在线' },
+  { id: 2, name: '仓库A区', location: '仓库区域', status: '在线' },
+  { id: 3, name: '生产车间', location: '车间B栋', status: '在线' },
+  { id: 4, name: '停车场', location: '北侧停车场', status: '在线' },
+]
+
+const recentAlerts = [
+  { id: 1, title: '未戴安全帽检测', channel: '生产车间-03', time: '2分钟前', level: 2 },
+  { id: 2, title: '人员入侵预警', channel: '仓库A区-01', time: '8分钟前', level: 1 },
+  { id: 3, title: '未穿反光衣', channel: '生产车间-02', time: '15分钟前', level: 3 },
+  { id: 4, title: '区域占用提醒', channel: '停车场-01', time: '32分钟前', level: 4 },
+]
+
+const deviceStats = [
+  { label: '海康威视', count: 28, percent: 56, barColor: 'bg-primary' },
+  { label: '大华', count: 16, percent: 32, barColor: 'bg-secondary' },
+  { label: '宇视', count: 4, percent: 8, barColor: 'bg-blue-500' },
+  { label: '其他', count: 2, percent: 4, barColor: 'bg-gray-400' },
+]
+
+const aiStats = [
+  { type: 'person_intrusion', name: '人员入侵', count: 5203, color: '#667eea' },
+  { type: 'helmet_missing', name: '未戴安全帽', count: 3891, color: '#ef4444' },
+  { type: 'vest_missing', name: '未穿反光衣', count: 2156, color: '#f59e0b' },
+  { type: 'vehicle_detection', name: '车辆检测', count: 4521, color: '#22c55e' },
+  { type: 'smoke_fire', name: '烟火检测', count: 128, color: '#f97316' },
+  { type: 'area_occupancy', name: '区域占用', count: 892, color: '#06b6d4' },
+]
+
+const resources = [
+  { label: 'CPU 使用率', value: 42, unit: '%', percent: 42, barColor: 'bg-primary', valueColor: 'text-primary' },
+  { label: '内存使用率', value: 68, unit: '%', percent: 68, barColor: 'bg-warning', valueColor: 'text-warning' },
+  { label: 'GPU 使用率', value: 35, unit: '%', percent: 35, barColor: 'bg-success', valueColor: 'text-success' },
+  { label: '磁盘使用率', value: 75, unit: '%', percent: 75, barColor: 'bg-danger', valueColor: 'text-danger' },
+]
 </script>
-
-<style scoped>
-.dashboard {
-  padding: 24px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 24px;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  margin-bottom: 32px;
-}
-
-.stat-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.stat-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-
-.stat-icon.device { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-.stat-icon.channel { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
-.stat-icon.alert { background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%); }
-.stat-icon.storage { background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); }
-
-.stat-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: #333;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #666;
-}
-
-.stat-status {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-}
-
-.stat-status .online { color: #52c41a; }
-.stat-status .offline { color: #ff4d4f; }
-.stat-status .pending { color: #faad14; }
-
-.monitor-section,
-.alert-section {
-  background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.section-header h3 {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-
-.view-all {
-  color: #667eea;
-  text-decoration: none;
-  font-size: 14px;
-}
-
-.view-all:hover {
-  text-decoration: underline;
-}
-
-.video-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.video-card {
-  background: #f5f7fa;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.video-placeholder {
-  aspect-ratio: 16/9;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  gap: 8px;
-}
-
-.video-info {
-  padding: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.channel-name {
-  font-size: 14px;
-  color: #333;
-}
-
-.channel-status {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.channel-status.online {
-  background: #f6ffed;
-  color: #52c41a;
-}
-
-.alert-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.alert-item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  background: #f5f7fa;
-  border-radius: 8px;
-}
-
-.alert-level {
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.alert-level.level-1 {
-  background: #fff1f0;
-  color: #ff4d4f;
-}
-
-.alert-level.level-2 {
-  background: #fff7e6;
-  color: #fa8c16;
-}
-
-.alert-level.level-3 {
-  background: #f6ffed;
-  color: #52c41a;
-}
-
-.alert-content {
-  flex: 1;
-}
-
-.alert-title {
-  font-size: 14px;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.alert-time {
-  font-size: 12px;
-  color: #999;
-}
-
-.alert-channel {
-  font-size: 14px;
-  color: #666;
-}
-</style>
