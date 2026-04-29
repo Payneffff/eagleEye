@@ -8,7 +8,7 @@ const router = createRouter({
       path: '/login',
       name: 'Login',
       component: () => import('@/views/login/index.vue'),
-      meta: { public: true }
+      meta: { public: true, title: '登录' }
     },
     {
       path: '/',
@@ -20,7 +20,19 @@ const router = createRouter({
           path: 'dashboard',
           name: 'Dashboard',
           component: () => import('@/views/dashboard/index.vue'),
-          meta: { title: '首页', icon: 'LayoutDashboard' }
+          meta: { title: '工作台', icon: 'LayoutDashboard' }
+        },
+        {
+          path: 'monitor',
+          name: 'Monitor',
+          component: () => import('@/views/monitor/index.vue'),
+          meta: { title: '实时监控', icon: 'Eye' }
+        },
+        {
+          path: 'playback',
+          name: 'Playback',
+          component: () => import('@/views/playback/index.vue'),
+          meta: { title: '录像回放', icon: 'Film' }
         },
         {
           path: 'devices',
@@ -35,6 +47,18 @@ const router = createRouter({
           meta: { title: '通道管理', icon: 'Monitor' }
         },
         {
+          path: 'ai-config',
+          name: 'AIConfig',
+          component: () => import('@/views/ai-config/index.vue'),
+          meta: { title: 'AI配置', icon: 'Brain' }
+        },
+        {
+          path: 'detection-records',
+          name: 'DetectionRecords',
+          component: () => import('@/views/detection-records/index.vue'),
+          meta: { title: '识别记录', icon: 'ScanSearch' }
+        },
+        {
           path: 'alerts',
           name: 'Alerts',
           component: () => import('@/views/alerts/index.vue'),
@@ -47,22 +71,52 @@ const router = createRouter({
           meta: { title: '告警规则', icon: 'Shield' }
         },
         {
+          path: 'alert-history',
+          name: 'AlertHistory',
+          component: () => import('@/views/alert-history/index.vue'),
+          meta: { title: '历史告警', icon: 'History' }
+        },
+        {
+          path: 'alert-statistics',
+          name: 'AlertStatistics',
+          component: () => import('@/views/alert-statistics/index.vue'),
+          meta: { title: '告警统计', icon: 'BarChart3' }
+        },
+        {
+          path: 'statistics',
+          name: 'Statistics',
+          component: () => import('@/views/statistics/index.vue'),
+          meta: { title: '数据统计', icon: 'TrendingUp' }
+        },
+        {
           path: 'users',
           name: 'Users',
           component: () => import('@/views/users/index.vue'),
-          meta: { title: '用户管理', icon: 'Users' }
+          meta: { title: '用户管理', icon: 'Users', permission: 'system:user:list' }
         },
         {
           path: 'roles',
           name: 'Roles',
           component: () => import('@/views/roles/index.vue'),
-          meta: { title: '角色管理', icon: 'ShieldCheck' }
+          meta: { title: '角色管理', icon: 'ShieldCheck', permission: 'system:role:list' }
+        },
+        {
+          path: 'depts',
+          name: 'Depts',
+          component: () => import('@/views/depts/index.vue'),
+          meta: { title: '部门管理', icon: 'Building2', permission: 'system:dept:list' }
+        },
+        {
+          path: 'operation-log',
+          name: 'OperationLog',
+          component: () => import('@/views/operation-log/index.vue'),
+          meta: { title: '操作日志', icon: 'ScrollText', permission: 'system:log:list' }
         },
         {
           path: 'settings',
           name: 'Settings',
           component: () => import('@/views/settings/index.vue'),
-          meta: { title: '系统设置', icon: 'Settings' }
+          meta: { title: '系统设置', icon: 'Settings', permission: 'system:config:list' }
         }
       ]
     },
@@ -74,17 +128,33 @@ const router = createRouter({
   ]
 })
 
-// 路由守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore()
-  
-  if (!to.meta.public && !authStore.isLoggedIn) {
-    next('/login')
-  } else if (to.path === '/login' && authStore.isLoggedIn) {
-    next('/')
-  } else {
-    next()
+
+  document.title = to.meta.title
+    ? `${to.meta.title} - EagleEye`
+    : 'EagleEye'
+
+  if (to.meta.public) {
+    if (to.path === '/login' && authStore.isLoggedIn) {
+      next('/')
+    } else {
+      next()
+    }
+    return
   }
+
+  if (!authStore.isLoggedIn) {
+    next('/login')
+    return
+  }
+
+  if (to.meta.permission && !authStore.hasPermission(to.meta.permission as string)) {
+    next('/dashboard')
+    return
+  }
+
+  next()
 })
 
 export default router

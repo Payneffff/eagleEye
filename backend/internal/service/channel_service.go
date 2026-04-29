@@ -4,7 +4,6 @@ import (
 	"context"
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
-	"eagleeye/internal/model/entity"
 	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
 )

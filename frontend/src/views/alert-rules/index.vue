@@ -2,72 +2,153 @@
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-gray-900">告警规则</h1>
-      <button class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:shadow-md transition-all" @click="showAddModal = true">
-        <Plus class="h-4 w-4" /> 新建规则
-      </button>
+      <button class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark transition-colors" @click="openAddModal">+ 新建规则</button>
     </div>
 
-    <div class="grid grid-cols-3 gap-4">
-      <div v-for="(stat, idx) in statsCards" :key="idx" class="rounded-xl bg-white p-5 shadow-sm">
-        <div :class="['flex h-10 w-10 items-center justify-center rounded-xl', stat.bg]">
-          <component :is="stat.icon" class="h-5 w-5 text-white" />
-        </div>
-        <p class="mt-3 text-2xl font-bold text-gray-900">{{ stat.value }}</p>
-        <p class="text-xs text-gray-500">{{ stat.label }}</p>
-      </div>
+    <div class="overflow-hidden rounded-xl border bg-white shadow-sm">
+      <table class="w-full">
+        <thead>
+          <tr class="border-b bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+            <th class="px-6 py-4">规则名称</th>
+            <th class="px-6 py-4">检测类型</th>
+            <th class="px-6 py-4">告警级别</th>
+            <th class="px-6 py-4">置信度阈值</th>
+            <th class="px-6 py-4">状态</th>
+            <th class="px-6 py-4">操作</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          <tr v-for="rule in ruleList" :key="rule.id" class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4 font-medium text-gray-900">{{ rule.rule_name }}</td>
+            <td class="px-6 py-4">
+              <div class="flex flex-wrap gap-1">
+                <span v-for="t in rule.detect_types" :key="t" class="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                  {{ DETECT_TYPE_MAP[t]?.label || t }}
+                </span>
+              </div>
+            </td>
+            <td class="px-6 py-3">
+              <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', ALERT_LEVEL_MAP[rule.alert_level]?.bgColor, ALERT_LEVEL_MAP[rule.alert_level]?.color]">
+                {{ ALERT_LEVEL_MAP[rule.alert_level]?.label }}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ (rule.confidence_min * 100).toFixed(0) }}%</td>
+            <td class="px-6 py-4">
+              <button
+                :class="['rounded-full px-3 py-0.5 text-xs font-medium transition-colors', rule.status === 1 ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']"
+                @click="toggleRule(rule)"
+              >{{ rule.status === 1 ? '已启用' : '已禁用' }}</button>
+            </td>
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <button class="text-sm text-primary hover:text-primary-dark" @click="editRule(rule)">编辑</button>
+                <button class="text-sm text-red-500 hover:text-red-700" @click="confirmDelete(rule)">删除</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!ruleList.length">
+            <td colspan="6" class="px-6 py-12 text-center text-gray-400">暂无规则数据</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="space-y-3">
-      <div v-for="rule in ruleList" :key="rule.id" class="rounded-xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-        <div class="flex items-start justify-between">
+    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showModal = false">
+      <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+        <h3 class="mb-4 text-lg font-semibold text-gray-900">{{ editingRule ? '编辑规则' : '新建规则' }}</h3>
+        <form @submit.prevent="saveRule" class="space-y-4">
           <div>
-            <h3 class="font-semibold text-gray-900">{{ rule.rule_name }}</h3>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <span v-for="type in rule.detect_types" :key="type" class="rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">{{ typeNames[type] || type }}</span>
+            <label class="mb-1 block text-sm font-medium text-gray-700">规则名称 <span class="text-red-500">*</span></label>
+            <input v-model="ruleForm.rule_name" type="text" required class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">检测类型 <span class="text-red-500">*</span></label>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="(info, key) in DETECT_TYPE_MAP" :key="key" class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-50" :class="ruleForm.detect_types.includes(key) ? 'border-primary bg-primary/5 text-primary' : 'border-gray-200'">
+                <input type="checkbox" :value="key" v-model="ruleForm.detect_types" class="rounded" />
+                {{ info.label }}
+              </label>
             </div>
           </div>
-          <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', rule.status === 1 ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500']">
-            {{ rule.status === 1 ? '启用' : '禁用' }}
-          </span>
-        </div>
-
-        <div class="mt-4 grid grid-cols-4 gap-4 border-t pt-4 text-xs text-gray-500">
-          <div><span class="block text-gray-400">置信度阈值</span><span class="font-semibold text-gray-700">{{ (rule.confidence_min * 100).toFixed(0) }}%</span></div>
-          <div><span class="block text-gray-400">告警级别</span><span :class="['font-semibold', levelColors[rule.alert_level]]">{{ levelNames[rule.alert_level] }}</span></div>
-          <div><span class="block text-gray-400">生效时段</span><span class="font-semibold text-gray-700">{{ rule.time_start || '00:00' }} - {{ rule.time_end || '23:59' }}</span></div>
-          <div><span class="block text-gray-400">抑制时长</span><span class="font-semibold text-gray-700">{{ rule.suppress_duration }}s</span></div>
-        </div>
-
-        <div class="mt-3 flex gap-2">
-          <button class="rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors">编辑</button>
-          <button class="rounded-lg px-3 py-1.5 text-xs font-medium text-danger hover:bg-red-50 transition-colors">删除</button>
-        </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">告警级别</label>
+              <select v-model="ruleForm.alert_level" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary">
+                <option v-for="(info, key) in ALERT_LEVEL_MAP" :key="key" :value="Number(key)">{{ info.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">置信度阈值</label>
+              <input v-model.number="ruleForm.confidence_min" type="number" step="0.05" min="0" max="1" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" v-model="ruleForm.suppress_enabled" :true-value="1" :false-value="0" class="rounded" /> 告警抑制
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" v-model="ruleForm.notify_websocket" :true-value="1" :false-value="0" class="rounded" /> WebSocket推送
+            </label>
+          </div>
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" class="rounded-lg border px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" @click="showModal = false">取消</button>
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">保存</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Plus, Settings, CheckCircle, AlertTriangle } from 'lucide-vue-next'
+import { ref, onMounted } from 'vue'
+import { getAlertRuleList, createAlertRule, updateAlertRule, deleteAlertRule, toggleAlertRule } from '@/api/alert-rule'
+import { ALERT_LEVEL_MAP, DETECT_TYPE_MAP } from '@/lib/constants'
+import type { AlertRule, CreateAlertRuleRequest } from '@/types'
 
-const showAddModal = ref(false)
-const levelNames: Record<number, string> = { 1: '紧急', 2: '重要', 3: '一般', 4: '提示' }
-const levelColors: Record<number, string> = { 1: 'text-red-600', 2: 'text-orange-600', 3: 'text-blue-600', 4: 'text-gray-500' }
-const typeNames: Record<string, string> = {
-  person_intrusion: '人员入侵', helmet_missing: '未戴安全帽', vest_missing: '未穿反光衣',
-  vehicle_detection: '车辆检测', smoke_fire: '烟火检测', area_occupancy: '区域占用',
+const ruleList = ref<AlertRule[]>([])
+const showModal = ref(false)
+const editingRule = ref<AlertRule | null>(null)
+const ruleForm = ref<CreateAlertRuleRequest>({
+  rule_name: '', detect_types: [], alert_level: 2, confidence_min: 0.5,
+  suppress_enabled: 1, notify_websocket: 1, notify_internal: 1, notify_webhook: 0
+})
+
+async function loadRules() {
+  try {
+    const data = await getAlertRuleList() as any
+    ruleList.value = data?.list || []
+  } catch {}
 }
 
-const statsCards = [
-  { label: '总规则数', value: 3, icon: Settings, bg: 'bg-gradient-to-br from-primary to-secondary' },
-  { label: '已启用', value: 3, icon: CheckCircle, bg: 'bg-green-500' },
-  { label: '识别类型覆盖', value: 6, icon: AlertTriangle, bg: 'bg-orange-500' },
-]
+function openAddModal() {
+  editingRule.value = null
+  ruleForm.value = { rule_name: '', detect_types: [], alert_level: 2, confidence_min: 0.5, suppress_enabled: 1, notify_websocket: 1, notify_internal: 1, notify_webhook: 0 }
+  showModal.value = true
+}
 
-const ruleList = ref([
-  { id: 1, rule_name: '车间区域入侵检测', detect_types: ['person_intrusion'], confidence_min: 0.75, time_start: '08:00', time_end: '20:00', alert_level: 2, suppress_duration: 30, status: 1 },
-  { id: 2, rule_name: '安全规范检查', detect_types: ['helmet_missing', 'vest_missing'], confidence_min: 0.70, time_start: '07:00', time_end: '22:00', alert_level: 3, suppress_duration: 60, status: 1 },
-  { id: 3, rule_name: '烟火预警', detect_types: ['smoke_fire'], confidence_min: 0.65, time_start: '', time_end: '', alert_level: 1, suppress_duration: 10, status: 1 },
-])
-</script>
+function editRule(rule: AlertRule) {
+  editingRule.value = rule
+  ruleForm.value = { rule_name: rule.rule_name, detect_types: rule.detect_types, alert_level: rule.alert_level, confidence_min: rule.confidence_min, suppress_enabled: rule.suppress_enabled, notify_websocket: rule.notify_websocket, notify_internal: rule.notify_internal, notify_webhook: rule.notify_webhook }
+  showModal.value = true
+}
+
+async function saveRule() {
+  try {
+    if (editingRule.value) { await updateAlertRule(editingRule.value.id, ruleForm.value) }
+    else { await createAlertRule(ruleForm.value) }
+    showModal.value = false
+    loadRules()
+  } catch {}
+}
+
+async function toggleRule(rule: AlertRule) {
+  try { await toggleAlertRule(rule.id, rule.status === 1 ? 0 : 1); loadRules() } catch {}
+}
+
+async function confirmDelete(rule: AlertRule) {
+  if (!confirm(`确定删除规则「${rule.rule_name}」？`)) return
+  try { await deleteAlertRule(rule.id); loadRules() } catch {}
+}
+
+onMounted(loadRules)

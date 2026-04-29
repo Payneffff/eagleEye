@@ -22,7 +22,7 @@ func NewChannelHandler(channelService service.ChannelService) *ChannelHandler {
 
 // List 通道列表 (按设备)
 func (h *ChannelHandler) ListByDevice(c *gin.Context) {
-	deviceID, _ := strconv.ParseUint(c.Param("device_id"), 10, 64)
+	deviceID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	channels, err := h.channelService.ListByDeviceID(c.Request.Context(), deviceID)
 	if err != nil {

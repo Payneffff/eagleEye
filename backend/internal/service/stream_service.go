@@ -4,10 +4,12 @@ import (
 	"context"
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
+	"eagleeye/internal/pkg/errorx"
+	"fmt"
+	"os"
 	"time"
 )
 
-// StreamService 视频流服务接口
 type StreamService interface {
 	GetStreamURL(ctx context.Context, channelID uint64, protocol string) (*dto.StreamURLResponse, error)
 	StartRecord(ctx context.Context, channelID uint64) error
@@ -16,14 +18,20 @@ type StreamService interface {
 	GetRecordings(ctx context.Context, channelID uint64, startTime, endTime string) ([]map[string]interface{}, error)
 }
 
-// streamService 视频流服务实现
 type streamService struct {
 	daoProvider dao.DAOProvider
 }
 
-// NewStreamService 创建视频流服务
 func NewStreamService(daoProvider dao.DAOProvider) StreamService {
 	return &streamService{daoProvider: daoProvider}
+}
+
+func getStreamBaseURL() string {
+	return os.Getenv("STREAM_BASE_URL")
+}
+
+func getMinioEndpoint() string {
+	return os.Getenv("MINIO_ENDPOINT")
 }
 
 func (s *streamService) GetStreamURL(ctx context.Context, channelID uint64, protocol string) (*dto.StreamURLResponse, error) {
@@ -33,13 +41,18 @@ func (s *streamService) GetStreamURL(ctx context.Context, channelID uint64, prot
 	}
 
 	var playURL string
+	baseURL := getStreamBaseURL()
+	idStr := fmt.Sprintf("%d", channelID)
+
 	switch protocol {
 	case "webrtc":
-		playURL = "wss://localhost:8002/live/" + string(channelID)
+		playURL = fmt.Sprintf("wss://%s/live/%s", baseURL, idStr)
 	case "hls":
-		playURL = "http://localhost:8002/live/" + string(channelID) + "/index.m3u8"
+		playURL = fmt.Sprintf("http://%s/live/%s/index.m3u8", baseURL, idStr)
 	case "flv":
-		playURL = "http://localhost:8002/live/" + string(channelID) + ".flv"
+		playURL = fmt.Sprintf("http://%s/live/%s.flv", baseURL, idStr)
+	case "rtmp":
+		playURL = fmt.Sprintf("rtmp://%s/live/%s", baseURL, idStr)
 	default:
 		playURL = channel.StreamURL
 	}
@@ -74,8 +87,12 @@ func (s *streamService) Snapshot(ctx context.Context, channelID uint64) (*dto.Sn
 		return nil, errorx.New(errorx.ErrChannelNotFound)
 	}
 
+	minioEndpoint := getMinioEndpoint()
+	idStr := fmt.Sprintf("%d", channelID)
+	snapshotURL := fmt.Sprintf("http://%s/eagleeye/snapshots/channel_%s_%s.jpg", minioEndpoint, idStr, time.Now().Format("20060102150405"))
+
 	return &dto.SnapshotResponse{
-		SnapshotURL: "https://minio/snapshots/channel_" + string(channelID) + "_" + time.Now().Format("20060102150405") + ".jpg",
+		SnapshotURL: snapshotURL,
 		Timestamp:   time.Now().Format(time.RFC3339),
 	}, nil
 }
@@ -86,7 +103,5 @@ func (s *streamService) GetRecordings(ctx context.Context, channelID uint64, sta
 		return nil, errorx.New(errorx.ErrChannelNotFound)
 	}
 
-	return []map[string]interface{}{
-		{"id": 1, "channel_id": channelID, "start_time": startTime, "end_time": endTime, "duration": 3600, "file_size": "100MB", "url": "https://minio/recordings/1.mp4"},
-	}, nil
+	return []map[string]interface{}{}, nil
 }

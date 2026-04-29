@@ -22,7 +22,7 @@ type systemService struct {
 
 // NewSystemService 创建系统管理服务
 func NewSystemService(daoProvider dao.DAOProvider) SystemService {
-	return &systemService{daoProvider: daoprovider}
+	return &systemService{daoProvider: daoProvider}
 }
 
 func (s *systemService) GetConfig(ctx context.Context) (*dto.SystemConfigResponse, error) {

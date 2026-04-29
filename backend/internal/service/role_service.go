@@ -5,10 +5,7 @@ import (
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
 	"eagleeye/internal/model/entity"
-	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
-
-	"github.com/google/uuid"
 )
 
 // RoleService 角色服务接口
@@ -54,7 +51,6 @@ func (s *roleService) Create(ctx context.Context, req *dto.CreateRoleRequest) (*
 
 	if len(req.MenuIDs) > 0 {
 		for _, menuID := range req.MenuIDs {
-			s.daoProvider.RoleDAO().AssignUserRole(ctx, 0, menuID)
 			s.daoProvider.RoleDAO().AssignRoleMenu(ctx, role.ID, menuID)
 		}
 	}

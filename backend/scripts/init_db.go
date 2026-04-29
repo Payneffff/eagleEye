@@ -6,43 +6,41 @@ import (
 	"eagleeye/internal/model/entity"
 	"eagleeye/internal/pkg/logger"
 	"fmt"
-	"time"
+
+	"github.com/joho/godotenv"
+	"go.uber.org/zap"
 )
 
 func main() {
-	// 初始化日志
+	godotenv.Load()
+
 	logger.Init()
 	defer logger.Sync()
 
 	logger.Info("Initializing database...")
 
-	// 加载配置
 	cfg := config.Load()
 
-	// 连接数据库
 	db, err := postgres.NewDB(&cfg.Database)
 	if err != nil {
-		logger.Fatal("Failed to connect database", "error", err)
+		logger.Fatal("Failed to connect database", zap.Error(err))
 	}
 	defer db.Close()
 
-	// 自动迁移表结构
 	logger.Info("Migrating database schema...")
 	if err := db.AutoMigrate(); err != nil {
-		logger.Fatal("Failed to migrate database", "error", err)
+		logger.Fatal("Failed to migrate database", zap.Error(err))
 	}
 
-	// 初始化基础数据
 	logger.Info("Seeding initial data...")
 	if err := seedData(db); err != nil {
-		logger.Fatal("Failed to seed data", "error", err)
+		logger.Fatal("Failed to seed data", zap.Error(err))
 	}
 
 	logger.Info("Database initialization completed!")
 }
 
 func seedData(db *postgres.DB) error {
-	// 检查是否已有数据
 	var count int64
 	db.Model(&entity.User{}).Count(&count)
 	if count > 0 {
@@ -50,7 +48,6 @@ func seedData(db *postgres.DB) error {
 		return nil
 	}
 
-	// 创建部门
 	dept := &entity.Dept{
 		DeptName: "技术部",
 		Sort:     1,
@@ -60,10 +57,9 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create dept: %w", err)
 	}
 
-	// 创建管理员用户
 	admin := &entity.User{
 		Username: "admin",
-		Password: "e10adc3949ba59abbe56e057f20f883e", // 123456
+		Password: "e10adc3949ba59abbe56e057f20f883e",
 		Nickname: "管理员",
 		Email:    "admin@eagleeye.com",
 		Phone:    "13800138000",
@@ -74,7 +70,6 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create admin: %w", err)
 	}
 
-	// 创建角色
 	role := &entity.Role{
 		RoleName:    "超级管理员",
 		RoleCode:    "super_admin",
@@ -86,7 +81,6 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create role: %w", err)
 	}
 
-	// 关联用户角色
 	userRole := &entity.UserRole{
 		UserID: admin.ID,
 		RoleID: role.ID,
@@ -95,7 +89,6 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create user role: %w", err)
 	}
 
-	// 创建菜单
 	menus := []entity.Menu{
 		{MenuName: "系统管理", MenuType: 1, Icon: "Settings", Path: "/system", Sort: 1, Status: 1},
 		{ParentID: 1, MenuName: "用户管理", MenuType: 2, Icon: "Users", Path: "/users", Component: "views/users/index", Permission: "system:user:list", Sort: 1, Status: 1},
@@ -113,7 +106,6 @@ func seedData(db *postgres.DB) error {
 		if err := db.Create(&menus[i]).Error; err != nil {
 			return fmt.Errorf("failed to create menu: %w", err)
 		}
-		// 关联角色菜单
 		roleMenu := &entity.RoleMenu{
 			RoleID: role.ID,
 			MenuID: menus[i].ID,
@@ -123,7 +115,6 @@ func seedData(db *postgres.DB) error {
 		}
 	}
 
-	// 创建设备
 	device := &entity.Device{
 		DeviceCode:   "DEV001",
 		DeviceName:   "示例摄像头",
@@ -147,7 +138,6 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create device: %w", err)
 	}
 
-	// 创建通道
 	channel := &entity.Channel{
 		DeviceID:     device.ID,
 		ChannelNo:    1,
@@ -163,9 +153,9 @@ func seedData(db *postgres.DB) error {
 	}
 
 	logger.Info("Seed data created successfully",
-		"admin_id", admin.ID,
-		"device_id", device.ID,
-		"channel_id", channel.ID,
+		zap.Uint64("admin_id", admin.ID),
+		zap.Uint64("device_id", device.ID),
+		zap.Uint64("channel_id", channel.ID),
 	)
 
 	return nil

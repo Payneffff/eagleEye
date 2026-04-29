@@ -2,61 +2,167 @@
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-gray-900">用户管理</h1>
-      <button class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:shadow-md transition-all" @click="showAddModal = true">
-        <Plus class="h-4 w-4" /> 添加用户
-      </button>
+      <div class="flex items-center gap-3">
+        <input v-model="keyword" type="text" placeholder="搜索用户名/姓名" class="rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none focus:border-primary" @keyup.enter="searchUsers" />
+        <button class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark transition-colors" @click="openAddModal">+ 添加用户</button>
+      </div>
     </div>
 
     <div class="overflow-hidden rounded-xl border bg-white shadow-sm">
       <table class="w-full">
         <thead>
-          <tr class="border-b bg-gray-50/50">
-            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">用户名</th>
-            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">昵称</th>
-            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">邮箱</th>
-            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">手机号</th>
-            <th class="px-5 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">状态</th>
-            <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">创建时间</th>
-            <th class="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">操作</th>
+          <tr class="border-b bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+            <th class="px-6 py-4">用户名</th>
+            <th class="px-6 py-4">姓名</th>
+            <th class="px-6 py-4">邮箱</th>
+            <th class="px-6 py-4">手机号</th>
+            <th class="px-6 py-4">状态</th>
+            <th class="px-6 py-4">操作</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
-          <tr v-for="user in userList" :key="user.id" class="transition-colors hover:bg-gray-50/50">
-            <td class="px-5 py-4 text-sm font-medium text-gray-900">{{ user.username }}</td>
-            <td class="px-5 py-4 text-sm text-gray-700">{{ user.nickname }}</td>
-            <td class="px-5 py-4 text-sm text-gray-600">{{ user.email || '-' }}</td>
-            <td class="px-5 py-4 text-sm text-gray-600">{{ user.phone || '-' }}</td>
-            <td class="px-5 py-4 text-center">
+        <tbody class="divide-y">
+          <tr v-for="user in userList" :key="user.id" class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4 font-medium text-gray-900">{{ user.username }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ user.nickname }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ user.email || '-' }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ user.phone || '-' }}</td>
+            <td class="px-6 py-4">
               <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', user.status === 1 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600']">
-                {{ user.status === 1 ? '启用' : '禁用' }}
+                {{ user.status === 1 ? '正常' : '禁用' }}
               </span>
             </td>
-            <td class="px-5 py-4 text-sm text-gray-500">{{ user.created_at }}</td>
-            <td class="px-5 py-4 text-right">
-              <button class="text-sm text-primary hover:underline mr-3" @click="editUser(user)">编辑</button>
-              <button class="text-sm text-danger hover:underline" @click="deleteUser(user.id)">删除</button>
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <button class="text-sm text-primary hover:text-primary-dark" @click="editUser(user)">编辑</button>
+                <button class="text-sm text-orange-600 hover:text-orange-700" @click="resetPassword(user)">重置密码</button>
+                <button class="text-sm text-red-500 hover:text-red-700" @click="confirmDelete(user)">删除</button>
+              </div>
             </td>
+          </tr>
+          <tr v-if="!userList.length">
+            <td colspan="6" class="px-6 py-12 text-center text-gray-400">暂无用户数据</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-if="total > pageSize" class="flex items-center justify-between">
+      <span class="text-sm text-gray-500">共 {{ total }} 条记录</span>
+      <div class="flex items-center gap-2">
+        <button :disabled="page <= 1" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 hover:bg-gray-50" @click="page--">上一页</button>
+        <span class="text-sm text-gray-600">第 {{ page }} / {{ totalPages }} 页</span>
+        <button :disabled="page >= totalPages" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 hover:bg-gray-50" @click="page++">下一页</button>
+      </div>
+    </div>
+
+    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showModal = false">
+      <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+        <h3 class="mb-4 text-lg font-semibold text-gray-900">{{ editingUser ? '编辑用户' : '添加用户' }}</h3>
+        <form @submit.prevent="saveUser" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">用户名 <span class="text-red-500">*</span></label>
+              <input v-model="userForm.username" type="text" required :disabled="!!editingUser" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary disabled:bg-gray-50" />
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">姓名 <span class="text-red-500">*</span></label>
+              <input v-model="userForm.nickname" type="text" required class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            </div>
+            <div v-if="!editingUser">
+              <label class="mb-1 block text-sm font-medium text-gray-700">密码 <span class="text-red-500">*</span></label>
+              <input v-model="userForm.password" type="password" :required="!editingUser" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">邮箱</label>
+              <input v-model="userForm.email" type="email" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">手机号</label>
+              <input v-model="userForm.phone" type="text" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium text-gray-700">状态</label>
+              <select v-model="userForm.status" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary">
+                <option :value="1">正常</option>
+                <option :value="0">禁用</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" class="rounded-lg border px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" @click="showModal = false">取消</button>
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">保存</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Plus } from 'lucide-vue-next'
+import { ref, computed, watch, onMounted } from 'vue'
+import request from '@/api/request'
+import type { User, CreateUserRequest } from '@/types'
 
-const showAddModal = ref(false)
-const userList = ref([
-  { id: 1, username: 'admin', nickname: '系统管理员', email: 'admin@eagleeye.com', phone: '13800138000', status: 1, created_at: '2026-01-01' },
-  { id: 2, username: 'security', nickname: '安全员', email: 'security@eagleeye.com', phone: '13800138001', status: 1, created_at: '2026-01-02' },
-  { id: 3, username: 'operator', nickname: '操作员A', email: '', phone: '13800138002', status: 1, created_at: '2026-01-03' },
-  { id: 4, username: 'viewer', nickname: '观察员', email: 'viewer@eagleeye.com', phone: '', status: 0, created_at: '2026-01-04' },
-])
+const userList = ref<User[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const keyword = ref('')
+const showModal = ref(false)
+const editingUser = ref<User | null>(null)
+const userForm = ref<CreateUserRequest & { password?: string }>({
+  username: '', password: '', nickname: '', email: '', phone: '', status: 1
+})
 
-function editUser(user: any) { console.log('编辑用户', user) }
-function deleteUser(id: number) {
-  if (confirm('确定删除该用户？')) userList.value = userList.value.filter(u => u.id !== id)
+const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+
+async function loadUsers() {
+  try {
+    const params: any = { page: page.value, page_size: pageSize.value }
+    if (keyword.value) params.keyword = keyword.value
+    const data = await request.get('/users', { params }) as any
+    userList.value = data?.list || []
+    total.value = data?.total || 0
+  } catch {}
 }
-</script>
+
+function searchUsers() { page.value = 1; loadUsers() }
+
+function editUser(user: User) {
+  editingUser.value = user
+  userForm.value = { username: user.username, password: '', nickname: user.nickname, email: user.email, phone: user.phone, status: user.status }
+  showModal.value = true
+}
+
+function openAddModal() {
+  editingUser.value = null
+  userForm.value = { username: '', password: '', nickname: '', email: '', phone: '', status: 1 }
+  showModal.value = true
+}
+
+async function saveUser() {
+  try {
+    if (editingUser.value) {
+      const { password, ...updateData } = userForm.value
+      await request.put(`/users/${editingUser.value.id}`, updateData)
+    } else {
+      await request.post('/users', userForm.value)
+    }
+    showModal.value = false
+    editingUser.value = null
+    loadUsers()
+  } catch {}
+}
+
+async function resetPassword(user: User) {
+  if (!confirm(`确定重置用户「${user.nickname}」的密码？`)) return
+  try { await request.post(`/users/${user.id}/reset-password`) } catch {}
+}
+
+async function confirmDelete(user: User) {
+  if (!confirm(`确定删除用户「${user.nickname}」？`)) return
+  try { await request.delete(`/users/${user.id}`); loadUsers() } catch {}
+}
+
+watch(page, loadUsers)
+onMounted(loadUsers)

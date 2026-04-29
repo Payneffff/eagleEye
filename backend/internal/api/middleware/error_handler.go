@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // ErrorHandler 全局错误处理中间件

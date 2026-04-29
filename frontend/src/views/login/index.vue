@@ -5,8 +5,8 @@
         <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
           <Eye class="h-8 w-8 text-white" />
         </div>
-        <h1 class="text-3xl font-bold text-white">EagleEye</h1>
-        <p class="mt-2 text-sm text-white/60">安防监控智能识别系统</p>
+        <h1 class="text-3xl font-bold text-white">{{ SYSTEM_NAME }}</h1>
+        <p class="mt-2 text-sm text-white/60">{{ SYSTEM_SUBTITLE }}</p>
       </div>
 
       <div class="rounded-2xl bg-white/10 p-8 backdrop-blur-xl border border-white/10 shadow-2xl">
@@ -32,14 +32,6 @@
             />
           </div>
 
-          <div class="flex items-center justify-between text-sm">
-            <label class="flex items-center gap-2 text-white/60 cursor-pointer">
-              <input type="checkbox" class="rounded" />
-              记住我
-            </label>
-            <a href="#" class="text-primary hover:text-primary-light transition-colors">忘记密码?</a>
-          </div>
-
           <button
             type="submit"
             :disabled="loading"
@@ -49,10 +41,6 @@
             {{ loading ? '登录中...' : '登 录' }}
           </button>
         </form>
-
-        <div class="mt-6 text-center text-xs text-white/40">
-          默认账号: admin / admin123
-        </div>
       </div>
     </div>
   </div>
@@ -62,28 +50,38 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { SYSTEM_NAME, SYSTEM_SUBTITLE } from '@/lib/constants'
 import { Eye, Loader2 } from 'lucide-vue-next'
+import type { LoginRequest } from '@/types'
 
 const router = useRouter()
 const authStore = useAuthStore()
 
 const loading = ref(false)
-const form = reactive({
+const errorMsg = ref('')
+const form = reactive<LoginRequest>({
   username: '',
   password: '',
 })
 
 async function handleLogin() {
-  if (!form.username || !form.password) return
+  if (!form.username || !form.password) {
+    errorMsg.value = '请输入用户名和密码'
+    return
+  }
 
   loading.value = true
+  errorMsg.value = ''
   try {
-    await authStore.login(form.username, form.password)
-    router.push('/')
-  } catch (e) {
-    console.error(e)
+    const success = await authStore.login(form)
+    if (success) {
+      router.push('/')
+    } else {
+      errorMsg.value = '用户名或密码错误'
+    }
+  } catch {
+    errorMsg.value = '登录失败，请稍后重试'
   } finally {
     loading.value = false
   }
 }
-</script>

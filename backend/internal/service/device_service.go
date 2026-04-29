@@ -197,7 +197,7 @@ func (s *deviceService) GetByID(ctx context.Context, id uint64) (*dto.DeviceResp
 }
 
 func (s *deviceService) List(ctx context.Context, req request.DeviceListRequest) ([]*dto.DeviceResponse, int64, error) {
-	devices, total, err := s.daoProvider.DeviceDAO().List(ctx, req.Page, req.PageSize, req.Keyword, req.Protocol, req.OnlineStatus, req.DeptID)
+	devices, total, err := s.daoProvider.DeviceDAO().List(ctx, req.Page, req.PageSize, req.Keyword, req.Protocol, req.OnlineStatus, int(req.DeptID))
 	if err != nil {
 		return nil, 0, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}

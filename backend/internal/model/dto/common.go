@@ -67,6 +67,28 @@ type SystemConfigResponse struct {
 	RetainDays int    `json:"retain_days"`
 }
 
+// SystemConfigRequest 系统配置请求
+type SystemConfigRequest struct {
+	SystemName  string `json:"system_name"`
+	Logo        string `json:"logo"`
+	RecordPath  string `json:"record_path"`
+	SnapshotPath string `json:"snapshot_path"`
+	RetainDays  int    `json:"retain_days"`
+}
+
+// OperationLogResponse 操作日志响应
+type OperationLogResponse struct {
+	ID        uint64 `json:"id"`
+	UserID    uint64 `json:"user_id"`
+	Username  string `json:"username"`
+	Module    string `json:"module"`
+	Operation string `json:"operation"`
+	Method    string `json:"method"`
+	Path      string `json:"path"`
+	Duration  int64  `json:"duration"`
+	Status    int    `json:"status"`
+}
+
 // ServiceStatusItem 服务状态项
 type ServiceStatusItem struct {
 	Name        string  `json:"name"`

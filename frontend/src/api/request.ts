@@ -1,17 +1,24 @@
 import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { ERROR_CODES, REQUEST_TIMEOUT } from '@/lib/constants'
 import router from '@/router'
 
-// 创建axios实例
 const request: AxiosInstance = axios.create({
-  baseURL: '/api/v1',
-  timeout: 30000,
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+  timeout: REQUEST_TIMEOUT,
   headers: {
     'Content-Type': 'application/json'
   }
 })
 
-// 请求拦截器
+let isRefreshing = false
+let pendingRequests: Array<(token: string) => void> = []
+
+function onTokenRefreshed(token: string) {
+  pendingRequests.forEach(cb => cb(token))
+  pendingRequests = []
+}
+
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const authStore = useAuthStore()
@@ -25,39 +32,58 @@ request.interceptors.request.use(
   }
 )
 
-// 响应拦截器
 request.interceptors.response.use(
   (response) => {
     const { data } = response
-    
-    // 业务错误处理
+
     if (data.code !== 200) {
-      // 处理特定错误码
-      if (data.code === 200003 || data.code === 200004 || data.code === 200005) {
-        // Token过期或无效
+      if (
+        data.code === ERROR_CODES.TOKEN_EXPIRED ||
+        data.code === ERROR_CODES.TOKEN_INVALID ||
+        data.code === ERROR_CODES.TOKEN_MISSING
+      ) {
         const authStore = useAuthStore()
-        authStore.logout()
-        router.push('/login')
+        if (!isRefreshing && authStore.refreshToken) {
+          isRefreshing = true
+          authStore.refreshAccessToken().then((newToken) => {
+            onTokenRefreshed(newToken)
+            isRefreshing = false
+          }).catch(() => {
+            authStore.logout()
+            router.push('/login')
+            isRefreshing = false
+          })
+        } else {
+          authStore.logout()
+          router.push('/login')
+        }
       }
-      
+
       return Promise.reject(new Error(data.message || '请求失败'))
     }
-    
+
     return data.data
   },
   (error: AxiosError) => {
     if (error.response) {
       const { status } = error.response
-      
+
       if (status === 401) {
         const authStore = useAuthStore()
         authStore.logout()
         router.push('/login')
       }
-      
-      return Promise.reject(new Error('网络请求错误'))
+
+      const message = error.response.data
+        ? (error.response.data as any).message || `请求错误 (${status})`
+        : `请求错误 (${status})`
+      return Promise.reject(new Error(message))
     }
-    
+
+    if (error.code === 'ECONNABORTED') {
+      return Promise.reject(new Error('请求超时，请稍后重试'))
+    }
+
     return Promise.reject(error)
   }
 )

@@ -21,7 +21,7 @@ func NewPTZHandler(ptzService service.PTZService) *PTZHandler {
 
 // DirectionControl 方向控制
 func (h *PTZHandler) DirectionControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	var req struct {
 	Direction string `json:"direction" binding:"required"`

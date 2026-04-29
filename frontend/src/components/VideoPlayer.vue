@@ -9,7 +9,7 @@
       <div v-if="error" class="absolute inset-0 flex flex-col items-center justify-center gap-4 text-white">
         <AlertCircle :size="48" class="text-red-400" />
         <p class="text-sm">{{ error }}</p>
-        <button class="rounded-lg bg-primary px-4 py-2 text-sm font-medium hover:bg-primary-dark transition-colors" @click="reconnect">重新连接</button>
+        <button class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark transition-colors" @click="reconnect">重新连接</button>
       </div>
 
       <video
@@ -32,7 +32,7 @@
           <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="toggleRecord" :title="isRecording ? '停止录制' : '开始录制'">
             <Video :size="16" />
           </button>
-          <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="takeSnapshot" title="截图">
+          <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="handleSnapshot" title="截图">
             <Camera :size="16" />
           </button>
           <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="toggleFullscreen" title="全屏">
@@ -73,6 +73,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { AlertCircle, Circle, Video, Camera, Maximize2, Pause, Play, BoxSelect, Move } from 'lucide-vue-next'
 import PtzControl from './PtzControl.vue'
+import { getStreamURL, takeSnapshot as takeSnapshotApi } from '@/api/channel'
 
 interface Props {
   channelId?: number
@@ -85,7 +86,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   channelId: 0,
-  channelName: '视频通道',
+  channelName: '',
   streamUrl: '',
   protocol: 'flv',
   ptzEnabled: false,
@@ -103,7 +104,6 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement>()
 const videoRef = ref<HTMLVideoElement>()
-const canvasRef = ref<HTMLCanvasElement>()
 
 const loading = ref(true)
 const error = ref('')
@@ -126,35 +126,71 @@ onMounted(() => { if (props.autoPlay) loadStream(); timeInterval = setInterval(u
 onUnmounted(() => { if (timeInterval) clearInterval(timeInterval); if (videoRef.value) videoRef.value.src = '' })
 
 async function loadStream() {
-  loading.value = true; error.value = ''
+  loading.value = true
+  error.value = ''
   try {
-    const url = props.streamUrl || `/api/v1/channels/${props.channelId}/stream-url?protocol=${currentProtocol.value}`
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
-    const data = await res.json()
-    if (data.code === 200 && data.data?.play_url) setVideoSource(data.data.play_url)
-    else setError('获取视频地址失败')
-  } catch { setError('网络连接失败') }
+    let playUrl = props.streamUrl
+    if (!playUrl && props.channelId) {
+      const data = await getStreamURL(props.channelId, currentProtocol.value) as any
+      playUrl = data?.play_url
+    }
+    if (playUrl) {
+      setVideoSource(playUrl)
+    } else {
+      setError('获取视频地址失败')
+    }
+  } catch {
+    setError('网络连接失败')
+  }
 }
 
 function setVideoSource(url: string) {
   if (!videoRef.value) return
-  if (currentProtocol.value === 'hls' && (window as any).Hls) {
-    const hls = new (window as any).Hls(); hls.loadSource(url); hls.attachMediaElement(videoRef.value)
-  } else if (currentProtocol.value === 'flv' && (window as any).flvjs) {
-    const player = (window as any).flvjs.createPlayer({ type: 'flv', url, isLive: true }); player.attachMediaElement(videoRef.value); player.load()
-  } else videoRef.value.src = url
+  if (currentProtocol.value === 'hls' && typeof (window as any).Hls !== 'undefined') {
+    const hls = new (window as any).Hls()
+    hls.loadSource(url)
+    hls.attachMedia(videoRef.value)
+  } else if (currentProtocol.value === 'flv' && typeof (window as any).flvjs !== 'undefined') {
+    const player = (window as any).flvjs.createPlayer({ type: 'flv', url, isLive: true })
+    player.attachMediaElement(videoRef.value)
+    player.load()
+  } else {
+    videoRef.value.src = url
+  }
 }
+
 function onLoaded() { loading.value = false }
 function onError() { setError('视频加载失败，请检查设备连接') }
 function setError(msg: string) { error.value = msg; loading.value = false; emit('error', msg) }
 function reconnect() { loadStream() }
 function togglePlay() { if (!videoRef.value) return; isPlaying.value ? videoRef.value.pause() : videoRef.value.play(); isPlaying.value = !isPlaying.value }
 function toggleRecord() { isRecording.value ? emit('record-stop') : emit('record-start'); isRecording.value = !isRecording.value }
-function takeSnapshot() { if (!videoRef.value || !canvasRef.value) return; const c = document.createElement('canvas'); c.width = videoRef.value.videoWidth; c.height = videoRef.value.videoHeight; c.getContext('2d')!.drawImage(videoRef.value, 0, 0); emit('snapshot', c.toDataURL('image/jpeg', 0.9)) }
-async function togglePiP() { try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await videoRef.value?.requestPictureInPicture() } catch {} }
-async function toggleFullscreen() { if (!containerRef.value) return; document.fullscreenElement ? (await document.exitFullscreen(), isFullscreen.value = false) : (await containerRef.value.requestFullscreen(), isFullscreen.value = true) }
+
+async function handleSnapshot() {
+  if (!videoRef.value) return
+  const c = document.createElement('canvas')
+  c.width = videoRef.value.videoWidth
+  c.height = videoRef.value.videoHeight
+  c.getContext('2d')!.drawImage(videoRef.value, 0, 0)
+  emit('snapshot', c.toDataURL('image/jpeg', 0.9))
+
+  if (props.channelId) {
+    try { await takeSnapshotApi(props.channelId) } catch {}
+  }
+}
+
+async function toggleFullscreen() {
+  if (!containerRef.value) return
+  if (document.fullscreenElement) {
+    await document.exitFullscreen()
+    isFullscreen.value = false
+  } else {
+    await containerRef.value.requestFullscreen()
+    isFullscreen.value = true
+  }
+}
+
 function changeProtocol() { loadStream() }
 function toggleOverlay() { showOverlay.value = !showOverlay.value }
 
-defineExpose({ reconnect, takeSnapshot, toggleRecord })
-</script>
+defineExpose({ reconnect, handleSnapshot, toggleRecord })

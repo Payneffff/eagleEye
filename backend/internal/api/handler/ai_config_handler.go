@@ -10,19 +10,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// AIConfigHandler AI配置处理器
 type AIConfigHandler struct {
 	aiConfigService service.AIConfigService
 }
 
-// NewAIConfigHandler 创建AI配置处理器
 func NewAIConfigHandler(aiConfigService service.AIConfigService) *AIConfigHandler {
 	return &AIConfigHandler{aiConfigService: aiConfigService}
 }
 
-// Get 获取通道AI配置
 func (h *AIConfigHandler) Get(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	config, err := h.aiConfigService.GetByChannelID(c.Request.Context(), channelID)
 	if err != nil {
@@ -37,9 +34,8 @@ func (h *AIConfigHandler) Get(c *gin.Context) {
 	response.Success(c, config)
 }
 
-// Save 保存AI配置
 func (h *AIConfigHandler) Save(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	var req dto.CreateAIConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -56,10 +52,9 @@ func (h *AIConfigHandler) Save(c *gin.Context) {
 	response.Success(c, config)
 }
 
-// BatchUpdate 批量更新AI配置
 func (h *AIConfigHandler) BatchUpdate(c *gin.Context) {
 	var req struct {
-		ChannelIDs []uint64                   `json:"channel_ids"`
+		ChannelIDs []uint64              `json:"channel_ids"`
 		Config     map[string]interface{} `json:"config"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -71,7 +66,6 @@ func (h *AIConfigHandler) BatchUpdate(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// GetDetectTypes 获取识别类型列表
 func (h *AIConfigHandler) GetDetectTypes(c *gin.Context) {
 	types := h.aiConfigService.GetDetectTypes()
 	response.Success(c, gin.H{"list": types})

@@ -24,7 +24,7 @@ func NewStatisticsService(daoProvider dao.DAOProvider) StatisticsService {
 }
 
 func (s *statisticsService) GetDashboard(ctx context.Context) (*dto.DashboardStatsResponse, error) {
-	deviceTotal, _ := s.daoProvider.DeviceDAO().List(ctx, 1, 1000, "", "", -1, 0)
+	deviceTotal, _, _ := s.daoProvider.DeviceDAO().List(ctx, 1, 1000, "", "", -1, 0)
 	onlineCount := 0
 	for _, d := range deviceTotal {
 		if d.OnlineStatus == 1 {
@@ -32,7 +32,7 @@ func (s *statisticsService) GetDashboard(ctx context.Context) (*dto.DashboardSta
 		}
 	}
 
-	channelTotal, _ := s.daoProvider.ChannelDAO().List(ctx, 1, 1000, 0, -1)
+	channelTotal, _, _ := s.daoProvider.ChannelDAO().List(ctx, 1, 1000, 0, -1)
 	aiEnabled := 0
 	for _, ch := range channelTotal {
 		if ch.AIEnabled == 1 {

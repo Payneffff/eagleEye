@@ -3,6 +3,7 @@ package hikvision
 import (
 	"context"
 	"eagleeye/pkg/sdk/camera"
+	"fmt"
 )
 
 // HikvisionSDK 海康威视SDK实现

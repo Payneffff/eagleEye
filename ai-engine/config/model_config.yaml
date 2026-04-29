@@ -1,0 +1,125 @@
+# EagleEye AI Engine - 模型配置
+# 
+# 此文件定义所有AI模型的路径、参数和运行时配置
+# 通过 app/config.py 的 from_env() 或 load_yaml() 加载
+
+# ==================== 检测模型 ====================
+detector:
+  # 主检测模型 (YOLO11x + TensorRT)
+  primary:
+    name: "yolo11x"
+    path: "models/yolo11x.engine"
+    type: "tensorrt"
+    input_size: [640, 640]
+    fp16: true
+    confidence_threshold: 0.50
+    iou_threshold: 0.45
+    max_detections: 300
+
+  # 辅助检测模型 (YOLO11m，用于低延迟场景)
+  secondary:
+    name: "yolo11m"
+    path: "models/yolo11m.engine"
+    type: "tensorrt"
+    input_size: [640, 640]
+    fp16: true
+    confidence_threshold: 0.45
+    iou_threshold: 0.45
+
+# ==================== 分类模型 ====================
+classifier:
+  # 安全帽检测分类器
+  helmet:
+    name: "helmet_classifier"
+    path: "models/helmet_classifier.onnx"
+    type: "onnx"
+    input_size: [64, 64]
+    num_classes: 2
+    confidence_threshold: 0.60
+    color_classes:
+      - red
+      - yellow
+      - blue
+      - white
+      - orange
+
+  # 反光衣检测分类器
+  vest:
+    name: "vest_classifier"
+    path: "models/vest_classifier.onnx"
+    type: "onnx"
+    input_size: [96, 96]
+    num_classes: 2
+    confidence_threshold: 0.60
+    color_classes:
+      - orange
+      - yellow
+      - green
+      - blue
+      - red
+
+# ==================== 推理配置 ====================
+inference:
+  # 设备配置
+  device: "cuda:0"           # 推理设备 (cuda:0 / cpu)
+  
+  # 批处理配置
+  batch_size: 8              # 最大批处理大小
+  batch_wait_ms: 50          # 批处理等待时间(毫秒)
+  target_fps: 10             # 目标推理帧率
+  
+  # 预处理配置
+  letterbox: true            # 使用letterbox保持宽高比
+  normalize_mean: [0.485, 0.456, 0.406]   # ImageNet归一化均值
+  normalize_std: [0.229, 0.224, 0.225]     # ImageNet归一化标准差
+  
+  # 跟踪配置
+  tracking_enabled: false    # 是否启用目标跟踪
+  max_track_age: 30          # 最大跟踪帧数
+  min_hits: 3                # 最小确认命中次数
+  iou_threshold_track: 0.3   # 跟踪IoU阈值
+
+# ==================== GPU管理 ====================
+gpu:
+  warning_threshold: 85       # 显存使用率警告阈值(%)
+  critical_threshold: 95     # 显存使用率临界阈值(%)
+  pool_enabled: true         # 启用内存池
+  pool_max_size_gb: 4        # 内存池最大大小(GB)
+
+# ==================== 缓存配置 ====================
+cache:
+  enabled: true              # 启用检测结果缓存
+  max_size: 1000             # 最大缓存条目数
+  default_ttl_seconds: 2.0   # 默认过期时间(秒)
+  cleanup_interval: 60       # 清理间隔(秒)
+
+# ==================== 流处理配置 ====================
+stream:
+  reconnect_attempts: 5      # 断线重连次数
+  reconnect_interval_sec: 3  # 重连间隔(秒)
+  frame_buffer_size: 30      # 帧缓冲区大小
+  default_fps: 10            # 默认采样帧率
+  default_resize_width: 640  # 默认缩放宽度
+
+# ==================== 告警配置 ====================
+alert:
+  enabled: true              # 启用告警生成
+  suppress_duration: 30      # 默认抑制时长(秒)
+  push_enabled: true         # 启用WebSocket推送
+  ws_endpoint: "/ws/alerts"  # WebSocket端点
+  
+  # 告警级别映射
+  level_mapping:
+    critical: {color: "#ef4444", priority: 1}
+    warning: {color: "#f59e0b", priority: 2}
+    info: {color: "#22c55e", priority: 3}
+
+# ==================== 性能监控 ====================
+monitoring:
+  enabled: true              # 启用性能监控
+  collect_interval_sec: 5    # 数据采集间隔(秒)
+  history_limit: 2000        # 历史数据保留条数
+  
+  # 告警阈值
+  latency_warning_ms: 50    # 延迟警告阈值
+  latency_critical_ms: 100  # 延迟临界阈值

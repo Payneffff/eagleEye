@@ -1,53 +1,63 @@
 [project]
 name = "eagleeye-ai"
 version = "1.0.0"
-description = "EagleEye AI Inference Engine"
+description = "EagleEye AI Inference Engine - 安防监控AI推理服务"
 requires-python = ">=3.13"
 dependencies = [
     # Web框架
     "fastapi>=0.115.12",
     "uvicorn[standard]>=0.34.2",
-    
+
     # 深度学习
     "torch>=2.6.0",
     "torchvision>=0.21.0",
     "ultralytics>=8.3.112",
-    
+
     # 推理加速
     "tensorrt>=10.8.0",
     "onnx>=1.17.0",
     "onnxruntime-gpu>=1.21.0",
-    
+
     # 图像处理
     "opencv-python>=4.11.0",
     "pillow>=11.2.1",
     "numpy>=2.2.6",
-    
-    # 工具
+
+    # 数据验证
     "pydantic>=2.11.3",
     "python-multipart>=0.0.20",
     "python-json-logger>=3.3.0",
     "python-dotenv>=1.1.0",
-    
+
     # 通信
     "grpcio>=1.71.0",
     "grpcio-tools>=1.71.0",
-    
+
     # 缓存与队列
     "redis>=5.2.1",
-    
+
     # 监控
     "prometheus-client>=0.21.2",
-    
-    # 异步
+
+    # 异步与HTTP客户端
     "uvloop>=0.21.0",
     "httpx>=0.28.0",
+
+    # 科学计算 (跟踪器Hungarian匹配)
+    "scipy>=1.15.0",
+
+    # YAML配置支持
+    "pyyaml>=6.0.2",
+
+    # 类型检查辅助
+    "typing-extensions>=4.12.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.4.0",
     "pytest-asyncio>=0.26.0",
+    "httpx>=0.28.0",
     "black>=25.1.0",
     "ruff>=0.11.0",
     "mypy>=1.15.0",
@@ -68,6 +78,17 @@ python_version = "3.13"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = [
+    "cv2.*",
+    "torch.*",
+    "tensorrt.*",
+    "pycuda.*",
+    "scipy.*",
+    "ultralytics.*",
+]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

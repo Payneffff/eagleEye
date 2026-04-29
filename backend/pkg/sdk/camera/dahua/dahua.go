@@ -3,6 +3,7 @@ package dahua
 import (
 	"context"
 	"eagleeye/pkg/sdk/camera"
+	"fmt"
 )
 
 // DahuaSDK 大华SDK实现

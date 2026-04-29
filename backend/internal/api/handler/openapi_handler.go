@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"eagleeye/internal/model/dto"
 	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
 	"eagleeye/internal/pkg/response"

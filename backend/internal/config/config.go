@@ -1,12 +1,12 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"time"
 )
 
-// Config 应用配置
 type Config struct {
 	Server   ServerConfig
 	Database DatabaseConfig
@@ -15,9 +15,9 @@ type Config struct {
 	MinIO    MinIOConfig
 	JWT      JWTConfig
 	Log      LogConfig
+	Stream   StreamConfig
 }
 
-// ServerConfig 服务器配置
 type ServerConfig struct {
 	Host         string
 	Port         int
@@ -26,7 +26,6 @@ type ServerConfig struct {
 	WriteTimeout time.Duration
 }
 
-// DatabaseConfig 数据库配置
 type DatabaseConfig struct {
 	Host         string
 	Port         int
@@ -38,7 +37,6 @@ type DatabaseConfig struct {
 	MaxLifetime  time.Duration
 }
 
-// RedisConfig Redis配置
 type RedisConfig struct {
 	Host     string
 	Port     int
@@ -47,16 +45,14 @@ type RedisConfig struct {
 	PoolSize int
 }
 
-// InfluxDBConfig InfluxDB配置
 type InfluxDBConfig struct {
-	Host     string
-	Port     int
-	Token    string
-	Org      string
-	Bucket   string
+	Host   string
+	Port   int
+	Token  string
+	Org    string
+	Bucket string
 }
 
-// MinIOConfig MinIO配置
 type MinIOConfig struct {
 	Endpoint  string
 	AccessKey string
@@ -65,15 +61,13 @@ type MinIOConfig struct {
 	Secure    bool
 }
 
-// JWTConfig JWT配置
 type JWTConfig struct {
-	Secret         string
-	AccessExpire   time.Duration
-	RefreshExpire  time.Duration
-	Issuer         string
+	Secret        string
+	AccessExpire  time.Duration
+	RefreshExpire time.Duration
+	Issuer        string
 }
 
-// LogConfig 日志配置
 type LogConfig struct {
 	Level      string
 	Path       string
@@ -82,9 +76,12 @@ type LogConfig struct {
 	MaxBackups int
 }
 
-// Load 加载配置
+type StreamConfig struct {
+	BaseURL string
+}
+
 func Load() *Config {
-	return &Config{
+	cfg := &Config{
 		Server: ServerConfig{
 			Host:         getEnv("SERVER_HOST", "0.0.0.0"),
 			Port:         getEnvInt("SERVER_PORT", 8001),
@@ -96,7 +93,7 @@ func Load() *Config {
 			Host:         getEnv("DB_HOST", "localhost"),
 			Port:         getEnvInt("DB_PORT", 5432),
 			Username:     getEnv("DB_USER", "eagleeye"),
-			Password:     getEnv("DB_PASSWORD", "eagleeye123"),
+			Password:     getEnv("DB_PASSWORD", ""),
 			Database:     getEnv("DB_NAME", "eagleeye"),
 			MaxOpenConns: getEnvInt("DB_MAX_OPEN", 100),
 			MaxIdleConns: getEnvInt("DB_MAX_IDLE", 10),
@@ -112,19 +109,19 @@ func Load() *Config {
 		InfluxDB: InfluxDBConfig{
 			Host:   getEnv("INFLUX_HOST", "localhost"),
 			Port:   getEnvInt("INFLUX_PORT", 8086),
-			Token:  getEnv("INFLUX_TOKEN", "eagleeye-token"),
+			Token:  getEnv("INFLUX_TOKEN", ""),
 			Org:    getEnv("INFLUX_ORG", "eagleeye"),
 			Bucket: getEnv("INFLUX_BUCKET", "eagleeye"),
 		},
 		MinIO: MinIOConfig{
 			Endpoint:  getEnv("MINIO_ENDPOINT", "localhost:9000"),
-			AccessKey: getEnv("MINIO_ACCESS_KEY", "eagleeye"),
-			SecretKey: getEnv("MINIO_SECRET_KEY", "eagleeye123"),
+			AccessKey: getEnv("MINIO_ACCESS_KEY", ""),
+			SecretKey: getEnv("MINIO_SECRET_KEY", ""),
 			Bucket:    getEnv("MINIO_BUCKET", "eagleeye"),
 			Secure:    getEnvBool("MINIO_SECURE", false),
 		},
 		JWT: JWTConfig{
-			Secret:        getEnv("JWT_SECRET", "eagleeye-secret-key-change-in-production"),
+			Secret:        getEnv("JWT_SECRET", ""),
 			AccessExpire:  getEnvDuration("JWT_ACCESS_EXPIRE", 2*time.Hour),
 			RefreshExpire: getEnvDuration("JWT_REFRESH_EXPIRE", 7*24*time.Hour),
 			Issuer:        getEnv("JWT_ISSUER", "eagleeye"),
@@ -136,6 +133,28 @@ func Load() *Config {
 			MaxAge:     getEnvInt("LOG_MAX_AGE", 30),
 			MaxBackups: getEnvInt("LOG_MAX_BACKUPS", 10),
 		},
+		Stream: StreamConfig{
+			BaseURL: getEnv("STREAM_BASE_URL", "localhost:8002"),
+		},
+	}
+
+	cfg.validate()
+
+	return cfg
+}
+
+func (c *Config) validate() {
+	if c.JWT.Secret == "" {
+		panic("JWT_SECRET must be set in environment variables")
+	}
+	if c.Database.Password == "" {
+		fmt.Println("[WARN] DB_PASSWORD is empty, please set it in environment variables")
+	}
+	if c.MinIO.AccessKey == "" {
+		fmt.Println("[WARN] MINIO_ACCESS_KEY is empty, please set it in environment variables")
+	}
+	if c.MinIO.SecretKey == "" {
+		fmt.Println("[WARN] MINIO_SECRET_KEY is empty, please set it in environment variables")
 	}
 }
 

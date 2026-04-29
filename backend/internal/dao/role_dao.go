@@ -19,6 +19,7 @@ type RoleDAO interface {
 	GetUserRoles(ctx context.Context, userID uint64) ([]*entity.Role, error)
 	AssignUserRole(ctx context.Context, userID, roleID uint64) error
 	RemoveUserRole(ctx context.Context, userID, roleID uint64) error
+	AssignRoleMenu(ctx context.Context, roleID, menuID uint64) error
 }
 
 // roleDAO 角色数据访问实现
@@ -103,4 +104,12 @@ func (d *roleDAO) RemoveUserRole(ctx context.Context, userID, roleID uint64) err
 	return d.db.WithContext(ctx).
 		Where("user_id = ? AND role_id = ?", userID, roleID).
 		Delete(&entity.UserRole{}).Error
+}
+
+func (d *roleDAO) AssignRoleMenu(ctx context.Context, roleID, menuID uint64) error {
+	roleMenu := &entity.RoleMenu{
+		RoleID: roleID,
+		MenuID: menuID,
+	}
+	return d.db.WithContext(ctx).Create(roleMenu).Error
 }

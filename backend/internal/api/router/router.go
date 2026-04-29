@@ -117,7 +117,7 @@ func (r *Router) Register(e *gin.Engine) {
 				devices.PUT("/:id", r.deviceHandler.Update)
 				devices.DELETE("/:id", r.deviceHandler.Delete)
 				devices.POST("/:id/refresh-status", r.deviceHandler.RefreshStatus)
-				devices.GET("/:device_id/channels", r.channelHandler.ListByDevice)
+				devices.GET("/:id/channels", r.channelHandler.ListByDevice)
 				devices.POST("/import", r.deviceHandler.Import)
 			}
 
@@ -125,22 +125,21 @@ func (r *Router) Register(e *gin.Engine) {
 			channels := authorized.Group("/channels")
 			{
 				channels.PUT("/:id", r.channelHandler.Update)
-				channels.GET("/:channel_id/ai-config", r.aiConfigHandler.Get)
-				channels.PUT("/:channel_id/ai-config", r.aiConfigHandler.Save)
-				channels.GET("/:channel_id/stream-url", r.streamHandler.GetStreamURL)
-				channels.POST("/:channel_id/record/start", r.streamHandler.StartRecord)
-				channels.POST("/:channel_id/record/stop", r.streamHandler.StopRecord)
-				channels.POST("/:channel_id/snapshot", r.streamHandler.Snapshot)
-				channels.GET("/:channel_id/recordings", r.streamHandler.GetRecordings)
+				channels.GET("/:id/ai-config", r.aiConfigHandler.Get)
+				channels.PUT("/:id/ai-config", r.aiConfigHandler.Save)
+				channels.GET("/:id/stream-url", r.streamHandler.GetStreamURL)
+				channels.POST("/:id/record/start", r.streamHandler.StartRecord)
+				channels.POST("/:id/record/stop", r.streamHandler.StopRecord)
+				channels.POST("/:id/snapshot", r.streamHandler.Snapshot)
+				channels.GET("/:id/recordings", r.streamHandler.GetRecordings)
 				
-				// 云台控制
-				channels.POST("/:channel_id/ptz/direction", r.ptzHandler.DirectionControl)
-				channels.POST("/:channel_id/ptz/zoom", r.ptzHandler.ZoomControl)
-				channels.POST("/:channel_id/ptz/focus", r.ptzHandler.FocusControl)
-				channels.POST("/:channel_id/ptz/presets", r.ptzHandler.SetPreset)
-				channels.GET("/:channel_id/ptz/presets", r.ptzHandler.GetPresets)
-				channels.POST("/:channel_id/ptz/presets/:preset_no/call", r.ptzHandler.CallPreset)
-				channels.DELETE("/:channel_id/ptz/presets/:preset_no", r.ptzHandler.DeletePreset)
+				channels.POST("/:id/ptz/direction", r.ptzHandler.DirectionControl)
+				channels.POST("/:id/ptz/zoom", r.ptzHandler.ZoomControl)
+				channels.POST("/:id/ptz/focus", r.ptzHandler.FocusControl)
+				channels.POST("/:id/ptz/presets", r.ptzHandler.SetPreset)
+				channels.GET("/:id/ptz/presets", r.ptzHandler.GetPresets)
+				channels.POST("/:id/ptz/presets/:preset_no/call", r.ptzHandler.CallPreset)
+				channels.DELETE("/:id/ptz/presets/:preset_no", r.ptzHandler.DeletePreset)
 			}
 
 			// AI配置
@@ -213,7 +212,7 @@ func NewRouterWithService(svcProvider service.ServiceProvider, jwtSecret string)
 		handler.NewPTZHandler(svcProvider.PTZService()),
 		handler.NewStreamHandler(svcProvider.StreamService()),
 		handler.NewStatisticsHandler(svcProvider.StatisticsService()),
-		handler.NewSystemService(svcProvider.SystemService()),
+		handler.NewSystemHandler(svcProvider.SystemService()),
 		handler.NewWebSocketHandler(),
 		handler.NewOpenAPIHandler(svcProvider.DeviceService(), svcProvider.AlertService()),
 		jwtSecret,

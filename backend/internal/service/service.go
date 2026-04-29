@@ -41,7 +41,7 @@ type serviceProvider struct {
 // NewServiceProvider 创建服务提供者
 func NewServiceProvider(daoProvider dao.DAOProvider, cfg *config.Config) ServiceProvider {
 	return &serviceProvider{
-		daoProvider: daoprovider,
+		daoProvider: daoProvider,
 		cfg:         cfg,
 	}
 }
