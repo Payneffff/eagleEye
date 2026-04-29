@@ -1,0 +1,23 @@
+[Unit]
+Description=EagleEye AI Engine
+After=network.target
+
+[Service]
+Type=simple
+User=eagleeye
+Group=eagleeye
+WorkingDirectory=/opt/eagleeye/ai-engine
+Environment="CUDA_VISIBLE_DEVICES=0"
+Environment="PYTHONPATH=/opt/eagleeye/ai-engine"
+Environment="HOST=0.0.0.0"
+Environment="PORT=8004"
+Environment="ENGINE_PATH=/opt/eagleeye/ai-engine/models/yolo11x.engine"
+ExecStart=/opt/eagleeye/ai-engine/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8004 --workers 1
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=eagleeye-ai
+
+[Install]
+WantedBy=multi-user.target

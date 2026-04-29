@@ -1,0 +1,19 @@
+[Unit]
+Description=EagleEye Server
+After=network.target postgresql.service redis.service
+
+[Service]
+Type=simple
+User=eagleeye
+Group=eagleeye
+WorkingDirectory=/opt/eagleeye/backend
+Environment="CONFIG_PATH=/opt/eagleeye/config/server.yaml"
+ExecStart=/opt/eagleeye/backend/server
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=eagleeye-server
+
+[Install]
+WantedBy=multi-user.target

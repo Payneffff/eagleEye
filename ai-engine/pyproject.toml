@@ -1,0 +1,74 @@
+[project]
+name = "eagleeye-ai"
+version = "1.0.0"
+description = "EagleEye AI Inference Engine"
+requires-python = ">=3.13"
+dependencies = [
+    # Web框架
+    "fastapi>=0.115.12",
+    "uvicorn[standard]>=0.34.2",
+    
+    # 深度学习
+    "torch>=2.6.0",
+    "torchvision>=0.21.0",
+    "ultralytics>=8.3.112",
+    
+    # 推理加速
+    "tensorrt>=10.8.0",
+    "onnx>=1.17.0",
+    "onnxruntime-gpu>=1.21.0",
+    
+    # 图像处理
+    "opencv-python>=4.11.0",
+    "pillow>=11.2.1",
+    "numpy>=2.2.6",
+    
+    # 工具
+    "pydantic>=2.11.3",
+    "python-multipart>=0.0.20",
+    "python-json-logger>=3.3.0",
+    "python-dotenv>=1.1.0",
+    
+    # 通信
+    "grpcio>=1.71.0",
+    "grpcio-tools>=1.71.0",
+    
+    # 缓存与队列
+    "redis>=5.2.1",
+    
+    # 监控
+    "prometheus-client>=0.21.2",
+    
+    # 异步
+    "uvloop>=0.21.0",
+    "httpx>=0.28.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.0",
+    "pytest-asyncio>=0.26.0",
+    "black>=25.1.0",
+    "ruff>=0.11.0",
+    "mypy>=1.15.0",
+    "pre-commit>=4.2.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ['py313']
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
