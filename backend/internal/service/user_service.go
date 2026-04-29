@@ -2,17 +2,16 @@ package service
 
 import (
 	"context"
-	"crypto/md5"
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
 	"eagleeye/internal/model/entity"
 	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
-	"encoding/hex"
 	"fmt"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // UserService 用户服务接口
@@ -45,9 +44,15 @@ func NewUserService(daoProvider dao.DAOProvider, jwtSecret string, jwtExpire tim
 }
 
 // hashPassword 密码加密
-func hashPassword(password string) string {
-	hash := md5.Sum([]byte(password))
-	return hex.EncodeToString(hash[:])
+func hashPassword(password string) (string, error) {
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(bytes), err
+}
+
+// checkPassword 校验密码
+func checkPassword(hashedPassword, password string) bool {
+	err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
+	return err == nil
 }
 
 // generateToken 生成JWT令牌
@@ -79,7 +84,7 @@ func (s *userService) Login(ctx context.Context, req *request.LoginRequest) (*dt
 	}
 
 	// 验证密码
-	if user.Password != hashPassword(req.Password) {
+	if !checkPassword(user.Password, req.Password) {
 		return nil, errorx.New(errorx.ErrPasswordWrong)
 	}
 
@@ -117,13 +122,18 @@ func (s *userService) Create(ctx context.Context, req *dto.CreateUserRequest) (*
 
 	user := &entity.User{
 		Username: req.Username,
-		Password: hashPassword(req.Password),
 		Nickname: req.Nickname,
 		Email:    req.Email,
 		Phone:    req.Phone,
 		DeptID:   req.DeptID,
 		Status:   req.Status,
 	}
+
+	hashedPwd, err := hashPassword(req.Password)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	user.Password = hashedPwd
 
 	if err := s.daoProvider.UserDAO().Create(ctx, user); err != nil {
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
@@ -246,7 +256,11 @@ func (s *userService) ResetPassword(ctx context.Context, id uint64) (string, err
 
 	// 生成随机密码
 	newPassword := fmt.Sprintf("Pass%d", time.Now().Unix()%10000)
-	user.Password = hashPassword(newPassword)
+	hashedPwd, err := hashPassword(newPassword)
+	if err != nil {
+		return "", errorx.Wrap(errorx.ErrInternal, err)
+	}
+	user.Password = hashedPwd
 
 	if err := s.daoProvider.UserDAO().Update(ctx, user); err != nil {
 		return "", errorx.Wrap(errorx.ErrDatabaseError, err)
@@ -265,11 +279,15 @@ func (s *userService) UpdatePassword(ctx context.Context, id uint64, oldPwd, new
 	}
 
 	// 验证旧密码
-	if user.Password != hashPassword(oldPwd) {
+	if !checkPassword(user.Password, oldPwd) {
 		return errorx.New(errorx.ErrOldPasswordWrong)
 	}
 
-	user.Password = hashPassword(newPwd)
+	hashedPwd, err := hashPassword(newPwd)
+	if err != nil {
+		return errorx.Wrap(errorx.ErrInternal, err)
+	}
+	user.Password = hashedPwd
 	if err := s.daoProvider.UserDAO().Update(ctx, user); err != nil {
 		return errorx.Wrap(errorx.ErrDatabaseError, err)
 	}

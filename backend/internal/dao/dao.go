@@ -18,6 +18,9 @@ type DAOProvider interface {
 	AIConfigDAO() AIConfigDAO
 	AlertDAO() AlertDAO
 	AlertRuleDAO() AlertRuleDAO
+	SysConfigDAO() SysConfigDAO
+	SysDictDAO() SysDictDAO
+	OperationLogDAO() OperationLogDAO
 }
 
 // daoProvider DAO提供者实现
@@ -68,4 +71,16 @@ func (p *daoProvider) AlertDAO() AlertDAO {
 
 func (p *daoProvider) AlertRuleDAO() AlertRuleDAO {
 	return NewAlertRuleDAO(p.db)
+}
+
+func (p *daoProvider) SysConfigDAO() SysConfigDAO {
+	return NewSysConfigDAO(p.db)
+}
+
+func (p *daoProvider) SysDictDAO() SysDictDAO {
+	return NewSysDictDAO(p.db)
+}
+
+func (p *daoProvider) OperationLogDAO() OperationLogDAO {
+	return NewOperationLogDAO(p.db)
 }

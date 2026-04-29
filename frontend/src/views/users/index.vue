@@ -100,7 +100,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import request from '@/api/request'
+import { getUserList, createUser, updateUser, deleteUser as deleteUserApi, resetPassword as resetPasswordApi } from '@/api/user'
 import type { User, CreateUserRequest } from '@/types'
 
 const userList = ref<User[]>([])
@@ -120,7 +120,7 @@ async function loadUsers() {
   try {
     const params: any = { page: page.value, page_size: pageSize.value }
     if (keyword.value) params.keyword = keyword.value
-    const data = await request.get('/users', { params }) as any
+    const data = await getUserList(params) as any
     userList.value = data?.list || []
     total.value = data?.total || 0
   } catch {}
@@ -144,9 +144,9 @@ async function saveUser() {
   try {
     if (editingUser.value) {
       const { password, ...updateData } = userForm.value
-      await request.put(`/users/${editingUser.value.id}`, updateData)
+      await updateUser(editingUser.value.id, updateData)
     } else {
-      await request.post('/users', userForm.value)
+      await createUser(userForm.value)
     }
     showModal.value = false
     editingUser.value = null
@@ -156,12 +156,12 @@ async function saveUser() {
 
 async function resetPassword(user: User) {
   if (!confirm(`确定重置用户「${user.nickname}」的密码？`)) return
-  try { await request.post(`/users/${user.id}/reset-password`) } catch {}
+  try { await resetPasswordApi(user.id) } catch {}
 }
 
 async function confirmDelete(user: User) {
   if (!confirm(`确定删除用户「${user.nickname}」？`)) return
-  try { await request.delete(`/users/${user.id}`); loadUsers() } catch {}
+  try { await deleteUserApi(user.id); loadUsers() } catch {}
 }
 
 watch(page, loadUsers)

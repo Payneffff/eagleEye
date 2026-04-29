@@ -74,3 +74,42 @@ func (h *SystemHandler) GetResources(c *gin.Context) {
 	resources := h.systemService.GetServerResources()
 	response.Success(c, resources)
 }
+
+// ExportLogs 导出操作日志
+func (h *SystemHandler) ExportLogs(c *gin.Context) {
+	username := c.Query("username")
+	operationType := c.Query("operation_type")
+	startTime := c.Query("start_time")
+	endTime := c.Query("end_time")
+
+	logs, err := h.systemService.ExportLogs(c.Request.Context(), username, operationType, startTime, endTime)
+	if err != nil {
+		response.Error(c, errorx.ErrInternal, "导出日志失败")
+		return
+	}
+
+	c.Header("Content-Type", "application/json")
+	c.Header("Content-Disposition", "attachment; filename=operation_logs.json")
+	c.JSON(200, logs)
+}
+
+// GetDicts 获取所有字典
+func (h *SystemHandler) GetDicts(c *gin.Context) {
+	dicts, err := h.systemService.GetDicts(c.Request.Context())
+	if err != nil {
+		response.Error(c, errorx.ErrInternal, "获取字典失败")
+		return
+	}
+	response.Success(c, dicts)
+}
+
+// GetDictsByType 按类型获取字典
+func (h *SystemHandler) GetDictsByType(c *gin.Context) {
+	dictType := c.Param("type")
+	dicts, err := h.systemService.GetDictsByType(c.Request.Context(), dictType)
+	if err != nil {
+		response.Error(c, errorx.ErrInternal, "获取字典失败")
+		return
+	}
+	response.Success(c, dicts)
+}

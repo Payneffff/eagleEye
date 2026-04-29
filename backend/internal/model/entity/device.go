@@ -16,10 +16,13 @@ type Device struct {
 	Manufacturer   string         `gorm:"size:32" json:"manufacturer"`
 	Model          string         `gorm:"size:64" json:"model"`
 	SerialNumber   string         `gorm:"size:64" json:"serial_number"`
-	IPAddr         string         `gorm:"size:64" json:"ip_addr"`
+	IPAddress      string         `gorm:"size:64;column:ip_address" json:"ip_address"`
 	Port           int            `gorm:"default:554" json:"port"`
 	Username       string         `gorm:"size:64" json:"-"`
 	Password       string         `gorm:"size:128" json:"-"`
+	StreamURL      string         `gorm:"size:512" json:"stream_url"`
+	GBDeviceID     string         `gorm:"size:64;column:gb_device_id" json:"gb_device_id"`
+	GBPlatformID   string         `gorm:"size:64;column:gb_platform_id" json:"gb_platform_id"`
 	ChannelCount   int            `gorm:"default:1" json:"channel_count"`
 	OnlineStatus   int            `gorm:"default:0;comment:0-离线,1-在线" json:"online_status"`
 	LastOnlineAt   *time.Time     `json:"last_online_at"`
@@ -102,6 +105,8 @@ type ROIConfig struct {
 	ROIName    string         `gorm:"size:64" json:"roi_name"`
 	Coordinates string        `gorm:"type:text" json:"coordinates"`
 	Direction  int            `gorm:"comment:越线方向:1-A->B,2-B->A,3-双向" json:"direction"`
+	Threshold  int            `gorm:"default:0;comment:聚集阈值" json:"threshold"`
+	Duration   int            `gorm:"default:0;comment:徘徊时长(秒)" json:"duration"`
 	Color      string         `gorm:"size:16;default:'#FF0000'" json:"color"`
 	CreatedAt  time.Time      `json:"created_at"`
 	UpdatedAt  time.Time      `json:"updated_at"`

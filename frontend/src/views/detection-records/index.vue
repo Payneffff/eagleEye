@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import request from '@/api/request'
+import { getDetectionRecords, exportDetectionRecords } from '@/api/detection'
 import { useDetectTypes } from '@/composables/useDetectTypes'
 import type { DetectionRecord } from '@/types'
 
@@ -82,7 +82,7 @@ async function loadRecords() {
     const params: any = { page: page.value, page_size: pageSize.value }
     if (keyword.value) params.keyword = keyword.value
     if (filterType.value) params.detect_type = filterType.value
-    const data = await request.get('/detection-records', { params }) as any
+    const data = await getDetectionRecords(params) as any
     recordList.value = data?.list || []
     total.value = data?.total || 0
   } catch {}
@@ -92,10 +92,10 @@ function searchRecords() { page.value = 1; loadRecords() }
 
 async function exportRecords() {
   try {
-    const res = await request.get('/detection-records/export', { responseType: 'blob' }) as any
+    const res = await exportDetectionRecords({ detect_type: filterType.value }) as any
     const url = URL.createObjectURL(res)
     const a = document.createElement('a')
-    a.href = url; a.download = `detection_records_${Date.now()}.xlsx`; a.click()
+    a.href = url; a.download = `detection_records_${Date.now()}.json`; a.click()
     URL.revokeObjectURL(url)
   } catch {}
 }

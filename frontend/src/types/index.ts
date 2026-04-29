@@ -238,6 +238,18 @@ export interface AlertStats {
   handled: number
 }
 
+export interface AlertListParams {
+  alert_type?: string
+  alert_level?: number
+  status?: number
+  channel_id?: number
+  start_time?: string
+  end_time?: string
+  keyword?: string
+  page?: number
+  page_size?: number
+}
+
 export interface AIConfig {
   channel_id: number
   ai_enabled: boolean

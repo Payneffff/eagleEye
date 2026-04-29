@@ -1,37 +1,13 @@
 import request from './request'
 
-export interface DeptNode {
-  id: number
-  name: string
-  parent_id: number
-  leader: string
-  phone: string
-  sort_order: number
-  children?: DeptNode[]
-  user_count: number
-  device_count: number
-  channel_count: number
-  children_count: number
-}
-
-export interface DeptMember {
-  id: number
-  username: string
-  real_name: string
-  avatar: string
-  role_name: string
-  phone: string
-  email: string
-  status: number
-  created_at: string
-}
-
 export interface DeptCreateParams {
-  name: string
+  dept_name: string
   parent_id?: number
   leader?: string
   phone?: string
+  email?: string
   sort_order?: number
+  status?: number
 }
 
 export function getDeptTree() {

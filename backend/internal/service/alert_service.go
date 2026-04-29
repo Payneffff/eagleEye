@@ -28,6 +28,7 @@ type AlertRuleService interface {
 	Update(ctx context.Context, id uint64, req *dto.UpdateAlertRuleRequest) (*entity.AlertRule, error)
 	Delete(ctx context.Context, id uint64) error
 	GetActiveRules(ctx context.Context) ([]*entity.AlertRule, error)
+	ToggleStatus(ctx context.Context, id uint64, status int) error
 }
 
 // alertService 告警服务实现
@@ -244,4 +245,13 @@ func (s *alertRuleService) Delete(ctx context.Context, id uint64) error {
 
 func (s *alertRuleService) GetActiveRules(ctx context.Context) ([]*entity.AlertRule, error) {
 	return s.daoProvider.AlertRuleDAO().GetActiveRules(ctx)
+}
+
+func (s *alertRuleService) ToggleStatus(ctx context.Context, id uint64, status int) error {
+	rule, err := s.daoProvider.AlertRuleDAO().GetByID(ctx, id)
+	if err != nil || rule == nil {
+		return errorx.New(errorx.ErrAlertRuleNotFound)
+	}
+	rule.Status = status
+	return s.daoProvider.AlertRuleDAO().Update(ctx, rule)
 }

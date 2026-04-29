@@ -122,7 +122,7 @@ func seedData(db *postgres.DB) error {
 		Protocol:     "RTSP",
 		Manufacturer: "海康威视",
 		Model:        "DS-2CD3T25",
-		IPAddr:       "192.168.1.100",
+		IPAddress:    "192.168.1.100",
 		Port:         554,
 		Username:     "admin",
 		Password:     "admin123",

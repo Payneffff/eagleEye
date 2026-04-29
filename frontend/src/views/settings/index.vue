@@ -116,7 +116,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import request from '@/api/request'
+import { getSystemConfig, updateSystemConfig, getServiceStatus, getServerResources } from '@/api/system'
 
 const configForm = ref({
   system_name: '',
@@ -135,40 +135,43 @@ const resourceUsage = ref<{ label: string; value: number; color: string; barColo
 
 async function loadConfig() {
   try {
-    const data = await request.get('/system/config') as any
+    const data = await getSystemConfig() as any
     if (data) {
-      const configs = Array.isArray(data) ? data : (data.list || [])
-      const map: Record<string, string> = {}
-      configs.forEach((c: any) => { map[c.config_key] = c.config_value })
       configForm.value = {
-        system_name: map.system_name || '',
-        ai_engine_url: map.ai_engine_url || '',
-        default_confidence: Number(map.default_confidence) || 70,
-        snapshot_path: map.snapshot_path || '',
-        snapshot_retention_days: Number(map.snapshot_retention_days) || 90,
-        recording_retention_days: Number(map.recording_retention_days) || 30,
-        alert_sound_enabled: map.alert_sound_enabled !== 'false',
-        alert_popup_enabled: map.alert_popup_enabled !== 'false',
+        system_name: data.system_name || '',
+        ai_engine_url: data.ai_engine_url || '',
+        default_confidence: Number(data.default_confidence) || 70,
+        snapshot_path: data.snapshot_path || '',
+        snapshot_retention_days: Number(data.snapshot_retention_days) || 90,
+        recording_retention_days: Number(data.recording_retention_days) || 30,
+        alert_sound_enabled: data.alert_sound_enabled !== 'false',
+        alert_popup_enabled: data.alert_popup_enabled !== 'false',
       }
     }
   } catch {}
 
   try {
-    const data = await request.get('/system/status') as any
-    systemInfo.value = { version: data?.version || '', go_version: data?.go_version || '', vue_version: data?.vue_version || '', uptime: data?.uptime || '' }
-    serviceStatus.value = data?.services || []
+    const [svcData, resData] = await Promise.all([
+      getServiceStatus(),
+      getServerResources(),
+    ]) as any[]
+
+    const svcArr = Array.isArray(svcData) ? svcData : []
+    serviceStatus.value = svcArr.map((s: any) => ({ name: s.name, status: s.status }))
+
+    const res = resData || {}
     resourceUsage.value = [
-      { label: 'CPU', value: data?.cpu_usage || 0, color: 'text-primary', barColor: 'bg-primary' },
-      { label: '内存', value: data?.memory_usage || 0, color: 'text-warning', barColor: 'bg-warning' },
-      { label: 'GPU', value: data?.gpu_usage || 0, color: 'text-success', barColor: 'bg-success' },
-      { label: '磁盘', value: data?.disk_usage || 0, color: 'text-danger', barColor: 'bg-danger' },
+      { label: 'CPU', value: res.cpu?.usage || 0, color: 'text-primary', barColor: 'bg-primary' },
+      { label: '内存', value: res.memory?.usage_rate || 0, color: 'text-warning', barColor: 'bg-warning' },
+      { label: 'GPU', value: res.gpu?.utilization || 0, color: 'text-success', barColor: 'bg-success' },
+      { label: '磁盘', value: res.disk?.usage_rate || 0, color: 'text-danger', barColor: 'bg-danger' },
     ]
   } catch {}
 }
 
 async function saveConfig() {
   try {
-    await request.put('/system/config', configForm.value)
+    await updateSystemConfig(configForm.value as any)
   } catch {}
 }
 

@@ -18,6 +18,7 @@ type ServiceProvider interface {
 	StreamService() StreamService
 	StatisticsService() StatisticsService
 	SystemService() SystemService
+	DeptService() DeptService
 }
 
 // serviceProvider 服务提供者实现
@@ -27,15 +28,16 @@ type serviceProvider struct {
 
 	userService      UserService
 	roleService      RoleService
-	deviceService     DeviceService
-	channelService    ChannelService
-	aiConfigService   AIConfigService
-	alertService      AlertService
-	alertRuleService  AlertRuleService
-	ptzService        PTZService
-	streamService     StreamService
+	deviceService    DeviceService
+	channelService   ChannelService
+	aiConfigService  AIConfigService
+	alertService     AlertService
+	alertRuleService AlertRuleService
+	ptzService       PTZService
+	streamService    StreamService
 	statisticsService StatisticsService
-	systemService     SystemService
+	systemService    SystemService
+	deptService      DeptService
 }
 
 // NewServiceProvider 创建服务提供者
@@ -121,4 +123,11 @@ func (p *serviceProvider) SystemService() SystemService {
 		p.systemService = NewSystemService(p.daoProvider)
 	}
 	return p.systemService
+}
+
+func (p *serviceProvider) DeptService() DeptService {
+	if p.deptService == nil {
+		p.deptService = NewDeptService(p.daoProvider)
+	}
+	return p.deptService
 }

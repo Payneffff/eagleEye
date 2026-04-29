@@ -121,7 +121,7 @@ async function loadAlerts() {
 }
 
 async function ackAlert(id: number) { try { await ackAlertApi(id); loadAlerts() } catch {} }
-async function handleAlert(id: number) { try { await handleAlertApi(id); loadAlerts() } catch {} }
+async function handleAlert(id: number) { try { await handleAlertApi(id, { status: 2 }); loadAlerts() } catch {} }
 function viewDetail(alert: Alert) { detailAlert.value = alert }
 
 async function exportAlerts() {

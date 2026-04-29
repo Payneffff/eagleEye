@@ -8,10 +8,13 @@ type CreateDeviceRequest struct {
 	Protocol     string  `json:"protocol"`
 	Manufacturer string  `json:"manufacturer"`
 	Model        string  `json:"model"`
-	IPAddr       string  `json:"ip_addr"`
+	IPAddress    string  `json:"ip_address"`
 	Port         int     `json:"port"`
 	Username     string  `json:"username"`
 	Password     string  `json:"password"`
+	StreamURL    string  `json:"stream_url"`
+	GBDeviceID   string  `json:"gb_device_id"`
+	GBPlatformID string  `json:"gb_platform_id"`
 	ChannelCount int     `json:"channel_count"`
 	PTZEnabled   int     `json:"ptz_enabled"`
 	VoiceEnabled int     `json:"voice_enabled"`
@@ -19,20 +22,25 @@ type CreateDeviceRequest struct {
 	Location     string  `json:"location"`
 	Longitude    float64 `json:"longitude"`
 	Latitude     float64 `json:"latitude"`
+	Remark       string  `json:"remark"`
 }
 
 // UpdateDeviceRequest 更新设备请求
 type UpdateDeviceRequest struct {
-	DeviceName string  `json:"device_name"`
-	IPAddr     string  `json:"ip_addr"`
-	Port       int     `json:"port"`
-	Username   string  `json:"username"`
-	Password   string  `json:"password"`
-	DeptID     uint64  `json:"dept_id"`
-	Location   string  `json:"location"`
-	Longitude  float64 `json:"longitude"`
-	Latitude   float64 `json:"latitude"`
-	Status     int     `json:"status"`
+	DeviceName   string  `json:"device_name"`
+	IPAddress    string  `json:"ip_address"`
+	Port         int     `json:"port"`
+	Username     string  `json:"username"`
+	Password     string  `json:"password"`
+	StreamURL    string  `json:"stream_url"`
+	GBDeviceID   string  `json:"gb_device_id"`
+	GBPlatformID string  `json:"gb_platform_id"`
+	DeptID       uint64  `json:"dept_id"`
+	Location     string  `json:"location"`
+	Longitude    float64 `json:"longitude"`
+	Latitude     float64 `json:"latitude"`
+	Status       int     `json:"status"`
+	Remark       string  `json:"remark"`
 }
 
 // DeviceResponse 设备响应
@@ -44,15 +52,21 @@ type DeviceResponse struct {
 	Protocol     string  `json:"protocol"`
 	Manufacturer string  `json:"manufacturer"`
 	Model        string  `json:"model"`
-	IPAddr       string  `json:"ip_addr"`
+	IPAddress    string  `json:"ip_address"`
 	Port         int     `json:"port"`
+	StreamURL    string  `json:"stream_url"`
+	GBDeviceID   string  `json:"gb_device_id"`
+	GBPlatformID string  `json:"gb_platform_id"`
 	ChannelCount int     `json:"channel_count"`
 	OnlineStatus int     `json:"online_status"`
 	PTZEnabled   int     `json:"ptz_enabled"`
 	VoiceEnabled int     `json:"voice_enabled"`
 	DeptID       uint64  `json:"dept_id"`
 	Location     string  `json:"location"`
+	Longitude    float64 `json:"longitude"`
+	Latitude     float64 `json:"latitude"`
 	Status       int     `json:"status"`
+	Remark       string  `json:"remark"`
 	CreatedAt    string  `json:"created_at"`
 }
 
@@ -68,4 +82,13 @@ type ChannelResponse struct {
 	AIConfigID   uint64 `json:"ai_config_id"`
 	PTZEnabled   int    `json:"ptz_enabled"`
 	Status       int    `json:"status"`
+}
+
+// UpdateChannelRequest 更新通道请求
+type UpdateChannelRequest struct {
+	ChannelName string `json:"channel_name"`
+	StreamURL   string `json:"stream_url"`
+	AIEnabled   int    `json:"ai_enabled"`
+	PTZEnabled  int    `json:"ptz_enabled"`
+	Status      int    `json:"status"`
 }

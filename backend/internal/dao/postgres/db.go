@@ -63,6 +63,10 @@ func (db *DB) AutoMigrate() error {
 		&entity.AlertRecord{},
 		&entity.AlertRule{},
 		&entity.OperationLog{},
+		&entity.DetectType{},
+		&entity.AIModel{},
+		&entity.SysConfig{},
+		&entity.SysDict{},
 	)
 }
 

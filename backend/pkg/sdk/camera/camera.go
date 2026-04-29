@@ -20,7 +20,7 @@ type DeviceConfig struct {
 	ID           uint64 `json:"id"`
 	DeviceCode   string `json:"device_code"`
 	DeviceName   string `json:"device_name"`
-	IPAddr       string `json:"ip_addr"`
+	IPAddress    string `json:"ip_address"`
 	Port         int    `json:"port"`
 	Username     string `json:"username"`
 	Password     string `json:"password"`

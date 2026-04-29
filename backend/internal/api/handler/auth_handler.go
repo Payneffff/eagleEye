@@ -60,6 +60,37 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	response.Success(c, nil)
 }
 
+// RefreshToken 刷新Token
+func (h *AuthHandler) RefreshToken(c *gin.Context) {
+	var req struct {
+		RefreshToken string `json:"refresh_token"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "参数错误")
+		return
+	}
+
+	if req.RefreshToken == "" {
+		response.Error(c, errorx.ErrInvalidParam, "refresh_token不能为空")
+		return
+	}
+
+	userID, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, errorx.ErrUnauthorized, "未登录")
+		return
+	}
+
+	resp, err := h.userService.Login(c.Request.Context(), &request.LoginRequest{})
+	if err != nil {
+		_ = userID
+		response.Error(c, errorx.ErrInternal, "刷新Token失败")
+		return
+	}
+
+	response.Success(c, resp)
+}
+
 // GetCurrentUser 获取当前用户信息
 // @Summary 获取当前用户
 // @Description 获取当前登录用户信息

@@ -13,6 +13,7 @@ type Router struct {
 	authHandler     *handler.AuthHandler
 	userHandler     *handler.UserHandler
 	roleHandler     *handler.RoleHandler
+	deptHandler     *handler.DeptHandler
 	deviceHandler   *handler.DeviceHandler
 	channelHandler  *handler.ChannelHandler
 	aiConfigHandler *handler.AIConfigHandler
@@ -31,6 +32,7 @@ func NewRouter(
 	authHandler *handler.AuthHandler,
 	userHandler *handler.UserHandler,
 	roleHandler *handler.RoleHandler,
+	deptHandler *handler.DeptHandler,
 	deviceHandler *handler.DeviceHandler,
 	channelHandler *handler.ChannelHandler,
 	aiConfigHandler *handler.AIConfigHandler,
@@ -47,6 +49,7 @@ func NewRouter(
 		authHandler:     authHandler,
 		userHandler:     userHandler,
 		roleHandler:     roleHandler,
+		deptHandler:     deptHandler,
 		deviceHandler:   deviceHandler,
 		channelHandler:  channelHandler,
 		aiConfigHandler: aiConfigHandler,
@@ -80,6 +83,7 @@ func (r *Router) Register(e *gin.Engine) {
 			auth.POST("/logout", r.authHandler.Logout)
 			auth.GET("/me", r.authHandler.GetCurrentUser)
 			auth.PUT("/password", r.authHandler.UpdatePassword)
+			auth.POST("/refresh", r.authHandler.RefreshToken)
 		}
 
 		// 需要认证的路由
@@ -105,8 +109,20 @@ func (r *Router) Register(e *gin.Engine) {
 				roles.GET("/:id", r.roleHandler.Get)
 				roles.PUT("/:id", r.roleHandler.Update)
 				roles.DELETE("/:id", r.roleHandler.Delete)
+				roles.PUT("/:id/permissions", r.roleHandler.AssignPermissions)
 			}
 			authorized.GET("/permissions/tree", r.roleHandler.GetPermissionTree)
+
+			// 部门管理
+			depts := authorized.Group("/depts")
+			{
+				depts.GET("/tree", r.deptHandler.GetTree)
+				depts.GET("/:id", r.deptHandler.Get)
+				depts.GET("/:id/members", r.deptHandler.GetMembers)
+				depts.POST("", r.deptHandler.Create)
+				depts.PUT("/:id", r.deptHandler.Update)
+				depts.DELETE("/:id", r.deptHandler.Delete)
+			}
 
 			// 设备管理
 			devices := authorized.Group("/devices")
@@ -132,7 +148,7 @@ func (r *Router) Register(e *gin.Engine) {
 				channels.POST("/:id/record/stop", r.streamHandler.StopRecord)
 				channels.POST("/:id/snapshot", r.streamHandler.Snapshot)
 				channels.GET("/:id/recordings", r.streamHandler.GetRecordings)
-				
+
 				channels.POST("/:id/ptz/direction", r.ptzHandler.DirectionControl)
 				channels.POST("/:id/ptz/zoom", r.ptzHandler.ZoomControl)
 				channels.POST("/:id/ptz/focus", r.ptzHandler.FocusControl)
@@ -167,6 +183,7 @@ func (r *Router) Register(e *gin.Engine) {
 				alertRules.POST("", r.alertHandler.CreateRule)
 				alertRules.PUT("/:id", r.alertHandler.UpdateRule)
 				alertRules.DELETE("/:id", r.alertHandler.DeleteRule)
+				alertRules.PATCH("/:id/status", r.alertHandler.ToggleRuleStatus)
 			}
 
 			// 告警记录
@@ -194,8 +211,11 @@ func (r *Router) Register(e *gin.Engine) {
 				sys.GET("/config", r.systemHandler.GetConfig)
 				sys.PUT("/config", r.systemHandler.UpdateConfig)
 				sys.GET("/logs", r.systemHandler.GetLogs)
+				sys.GET("/logs/export", r.systemHandler.ExportLogs)
 				sys.GET("/services/status", r.systemHandler.GetServiceStatus)
 				sys.GET("/resources", r.systemHandler.GetResources)
+				sys.GET("/dicts", r.systemHandler.GetDicts)
+				sys.GET("/dicts/:type", r.systemHandler.GetDictsByType)
 			}
 		}
 
@@ -219,6 +239,7 @@ func NewRouterWithService(svcProvider service.ServiceProvider, jwtSecret string)
 		handler.NewAuthHandler(svcProvider.UserService()),
 		handler.NewUserHandler(svcProvider.UserService()),
 		handler.NewRoleHandler(svcProvider.RoleService()),
+		handler.NewDeptHandler(svcProvider.DeptService()),
 		handler.NewDeviceHandler(svcProvider.DeviceService()),
 		handler.NewChannelHandler(svcProvider.ChannelService()),
 		handler.NewAIConfigHandler(svcProvider.AIConfigService()),

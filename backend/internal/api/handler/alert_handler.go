@@ -6,6 +6,7 @@ import (
 	"eagleeye/internal/pkg/errorx"
 	"eagleeye/internal/pkg/response"
 	"eagleeye/internal/service"
+	"encoding/json"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -141,6 +142,15 @@ func (h *AlertHandler) CreateRule(c *gin.Context) {
 		return
 	}
 
+	if len(req.DetectTypes) > 0 {
+		b, _ := json.Marshal(req.DetectTypes)
+		req.DetectTypesStr = string(b)
+	}
+	if len(req.ChannelIDs) > 0 {
+		b, _ := json.Marshal(req.ChannelIDs)
+		req.ChannelIDsStr = string(b)
+	}
+
 	rule, err := h.alertRuleService.Create(c.Request.Context(), &req)
 	if err != nil {
 		response.Error(c, errorx.ErrInternal, "创建失败")
@@ -160,6 +170,15 @@ func (h *AlertHandler) UpdateRule(c *gin.Context) {
 		return
 	}
 
+	if len(req.DetectTypes) > 0 {
+		b, _ := json.Marshal(req.DetectTypes)
+		req.DetectTypesStr = string(b)
+	}
+	if len(req.ChannelIDs) > 0 {
+		b, _ := json.Marshal(req.ChannelIDs)
+		req.ChannelIDsStr = string(b)
+	}
+
 	rule, err := h.alertRuleService.Update(c.Request.Context(), id, &req)
 	if err != nil {
 		response.Error(c, errorx.ErrInternal, "更新失败")
@@ -175,6 +194,26 @@ func (h *AlertHandler) DeleteRule(c *gin.Context) {
 
 	if err := h.alertRuleService.Delete(c.Request.Context(), id); err != nil {
 		response.Error(c, errorx.ErrInternal, "删除失败")
+		return
+	}
+
+	response.Success(c, nil)
+}
+
+// ToggleRuleStatus 切换规则状态
+func (h *AlertHandler) ToggleRuleStatus(c *gin.Context) {
+	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+
+	var req struct {
+		Status int `json:"status" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "参数错误")
+		return
+	}
+
+	if err := h.alertRuleService.ToggleStatus(c.Request.Context(), id, req.Status); err != nil {
+		response.Error(c, errorx.ErrInternal, "切换状态失败")
 		return
 	}
 

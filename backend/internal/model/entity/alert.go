@@ -10,12 +10,14 @@ import (
 type AlertRecord struct {
 	ID            uint64         `gorm:"primaryKey;autoIncrement" json:"id"`
 	AlertNo       string         `gorm:"size:64;not null;uniqueIndex" json:"alert_no"`
+	RuleID        uint64         `gorm:"index" json:"rule_id"`
 	ChannelID     uint64         `gorm:"index" json:"channel_id"`
 	DeviceID      uint64         `gorm:"index" json:"device_id"`
 	AlertType     string         `gorm:"size:32;index" json:"alert_type"`
 	AlertLevel    int            `gorm:"default:2;comment:1-紧急,2-重要,3-一般" json:"alert_level"`
 	AlertTitle    string         `gorm:"size:256" json:"alert_title"`
 	AlertContent  string         `gorm:"type:text" json:"alert_content"`
+	DetectResult  string         `gorm:"type:text" json:"detect_result"`
 	Confidence    float64        `json:"confidence"`
 	SnapshotURL   string         `gorm:"size:512" json:"snapshot_url"`
 	VideoURL      string         `gorm:"size:512" json:"video_url"`
@@ -25,6 +27,8 @@ type AlertRecord struct {
 	HandleRemark  string         `gorm:"size:512" json:"handle_remark"`
 	HandledAt     *time.Time     `json:"handled_at"`
 	Location      string         `gorm:"size:256" json:"location"`
+	Longitude     float64        `json:"longitude"`
+	Latitude      float64        `json:"latitude"`
 	AlertTime     time.Time      `gorm:"index" json:"alert_time"`
 	CreatedAt     time.Time      `json:"created_at"`
 	UpdatedAt     time.Time      `json:"updated_at"`

@@ -7,9 +7,9 @@ import (
 	"eagleeye/internal/model/entity"
 	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
+	"fmt"
 )
 
-// DeviceService 设备服务接口
 type DeviceService interface {
 	Create(ctx context.Context, req *dto.CreateDeviceRequest) (*dto.DeviceResponse, error)
 	Update(ctx context.Context, id uint64, req *dto.UpdateDeviceRequest) (*dto.DeviceResponse, error)
@@ -20,18 +20,43 @@ type DeviceService interface {
 	RefreshStatus(ctx context.Context, id uint64) (*dto.DeviceResponse, error)
 }
 
-// deviceService 设备服务实现
 type deviceService struct {
 	daoProvider dao.DAOProvider
 }
 
-// NewDeviceService 创建设备服务
 func NewDeviceService(daoProvider dao.DAOProvider) DeviceService {
 	return &deviceService{daoProvider: daoProvider}
 }
 
+func deviceToResponse(device *entity.Device) *dto.DeviceResponse {
+	return &dto.DeviceResponse{
+		ID:           device.ID,
+		DeviceCode:   device.DeviceCode,
+		DeviceName:   device.DeviceName,
+		DeviceType:   device.DeviceType,
+		Protocol:     device.Protocol,
+		Manufacturer: device.Manufacturer,
+		Model:        device.Model,
+		IPAddress:    device.IPAddress,
+		Port:         device.Port,
+		StreamURL:    device.StreamURL,
+		GBDeviceID:   device.GBDeviceID,
+		GBPlatformID: device.GBPlatformID,
+		ChannelCount: device.ChannelCount,
+		OnlineStatus: device.OnlineStatus,
+		PTZEnabled:   device.PTZEnabled,
+		VoiceEnabled: device.VoiceEnabled,
+		DeptID:       device.DeptID,
+		Location:     device.Location,
+		Longitude:    device.Longitude,
+		Latitude:     device.Latitude,
+		Status:       device.Status,
+		Remark:       device.Remark,
+		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
+	}
+}
+
 func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest) (*dto.DeviceResponse, error) {
-	// 检查设备编码是否已存在
 	existing, err := s.daoProvider.DeviceDAO().GetByCode(ctx, req.DeviceCode)
 	if err != nil {
 		return nil, errorx.Wrap(errorx.ErrInternal, err)
@@ -47,10 +72,13 @@ func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest
 		Protocol:     req.Protocol,
 		Manufacturer: req.Manufacturer,
 		Model:        req.Model,
-		IPAddr:       req.IPAddr,
+		IPAddress:    req.IPAddress,
 		Port:         req.Port,
 		Username:     req.Username,
 		Password:     req.Password,
+		StreamURL:    req.StreamURL,
+		GBDeviceID:   req.GBDeviceID,
+		GBPlatformID: req.GBPlatformID,
 		ChannelCount: req.ChannelCount,
 		PTZEnabled:   req.PTZEnabled,
 		VoiceEnabled: req.VoiceEnabled,
@@ -58,6 +86,7 @@ func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest
 		Location:     req.Location,
 		Longitude:    req.Longitude,
 		Latitude:     req.Latitude,
+		Remark:       req.Remark,
 		Status:       1,
 	}
 
@@ -65,12 +94,11 @@ func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
-	// 创建设备后自动创建通道
 	for i := 1; i <= device.ChannelCount; i++ {
 		channel := &entity.Channel{
 			DeviceID:    device.ID,
 			ChannelNo:   i,
-			ChannelName: "通道" + string(rune('0'+i)),
+			ChannelName: fmt.Sprintf("通道%d", i),
 			OnlineStatus: 0,
 			AIEnabled:    0,
 			PTZEnabled:   device.PTZEnabled,
@@ -79,25 +107,7 @@ func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest
 		s.daoProvider.ChannelDAO().Create(ctx, channel)
 	}
 
-	return &dto.DeviceResponse{
-		ID:           device.ID,
-		DeviceCode:   device.DeviceCode,
-		DeviceName:   device.DeviceName,
-		DeviceType:   device.DeviceType,
-		Protocol:     device.Protocol,
-		Manufacturer: device.Manufacturer,
-		Model:        device.Model,
-		IPAddr:       device.IPAddr,
-		Port:         device.Port,
-		ChannelCount: device.ChannelCount,
-		OnlineStatus: device.OnlineStatus,
-		PTZEnabled:   device.PTZEnabled,
-		VoiceEnabled: device.VoiceEnabled,
-		DeptID:       device.DeptID,
-		Location:     device.Location,
-		Status:       device.Status,
-		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
-	}, nil
+	return deviceToResponse(device), nil
 }
 
 func (s *deviceService) Update(ctx context.Context, id uint64, req *dto.UpdateDeviceRequest) (*dto.DeviceResponse, error) {
@@ -110,39 +120,25 @@ func (s *deviceService) Update(ctx context.Context, id uint64, req *dto.UpdateDe
 	}
 
 	device.DeviceName = req.DeviceName
-	device.IPAddr = req.IPAddr
+	device.IPAddress = req.IPAddress
 	device.Port = req.Port
 	device.Username = req.Username
 	device.Password = req.Password
+	device.StreamURL = req.StreamURL
+	device.GBDeviceID = req.GBDeviceID
+	device.GBPlatformID = req.GBPlatformID
 	device.DeptID = req.DeptID
 	device.Location = req.Location
 	device.Longitude = req.Longitude
 	device.Latitude = req.Latitude
 	device.Status = req.Status
+	device.Remark = req.Remark
 
 	if err := s.daoProvider.DeviceDAO().Update(ctx, device); err != nil {
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
-	return &dto.DeviceResponse{
-		ID:           device.ID,
-		DeviceCode:   device.DeviceCode,
-		DeviceName:   device.DeviceName,
-		DeviceType:   device.DeviceType,
-		Protocol:     device.Protocol,
-		Manufacturer: device.Manufacturer,
-		Model:        device.Model,
-		IPAddr:       device.IPAddr,
-		Port:         device.Port,
-		ChannelCount: device.ChannelCount,
-		OnlineStatus: device.OnlineStatus,
-		PTZEnabled:   device.PTZEnabled,
-		VoiceEnabled: device.VoiceEnabled,
-		DeptID:       device.DeptID,
-		Location:     device.Location,
-		Status:       device.Status,
-		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
-	}, nil
+	return deviceToResponse(device), nil
 }
 
 func (s *deviceService) Delete(ctx context.Context, id uint64) error {
@@ -154,7 +150,6 @@ func (s *deviceService) Delete(ctx context.Context, id uint64) error {
 		return errorx.New(errorx.ErrDeviceNotFound)
 	}
 
-	// 删除关联的通道
 	channels, _ := s.daoProvider.ChannelDAO().ListByDeviceID(ctx, id)
 	for _, ch := range channels {
 		s.daoProvider.ChannelDAO().Delete(ctx, ch.ID)
@@ -175,25 +170,7 @@ func (s *deviceService) GetByID(ctx context.Context, id uint64) (*dto.DeviceResp
 		return nil, errorx.New(errorx.ErrDeviceNotFound)
 	}
 
-	return &dto.DeviceResponse{
-		ID:           device.ID,
-		DeviceCode:   device.DeviceCode,
-		DeviceName:   device.DeviceName,
-		DeviceType:   device.DeviceType,
-		Protocol:     device.Protocol,
-		Manufacturer: device.Manufacturer,
-		Model:        device.Model,
-		IPAddr:       device.IPAddr,
-		Port:         device.Port,
-		ChannelCount: device.ChannelCount,
-		OnlineStatus: device.OnlineStatus,
-		PTZEnabled:   device.PTZEnabled,
-		VoiceEnabled: device.VoiceEnabled,
-		DeptID:       device.DeptID,
-		Location:     device.Location,
-		Status:       device.Status,
-		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
-	}, nil
+	return deviceToResponse(device), nil
 }
 
 func (s *deviceService) List(ctx context.Context, req request.DeviceListRequest) ([]*dto.DeviceResponse, int64, error) {
@@ -204,25 +181,7 @@ func (s *deviceService) List(ctx context.Context, req request.DeviceListRequest)
 
 	var responses []*dto.DeviceResponse
 	for _, device := range devices {
-		responses = append(responses, &dto.DeviceResponse{
-			ID:           device.ID,
-			DeviceCode:   device.DeviceCode,
-			DeviceName:   device.DeviceName,
-			DeviceType:   device.DeviceType,
-			Protocol:     device.Protocol,
-			Manufacturer: device.Manufacturer,
-			Model:        device.Model,
-			IPAddr:       device.IPAddr,
-			Port:         device.Port,
-			ChannelCount: device.ChannelCount,
-			OnlineStatus: device.OnlineStatus,
-			PTZEnabled:   device.PTZEnabled,
-			VoiceEnabled: device.VoiceEnabled,
-			DeptID:       device.DeptID,
-			Location:     device.Location,
-			Status:       device.Status,
-			CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
-		})
+		responses = append(responses, deviceToResponse(device))
 	}
 
 	return responses, total, nil
@@ -251,23 +210,5 @@ func (s *deviceService) RefreshStatus(ctx context.Context, id uint64) (*dto.Devi
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
-	return &dto.DeviceResponse{
-		ID:           device.ID,
-		DeviceCode:   device.DeviceCode,
-		DeviceName:   device.DeviceName,
-		DeviceType:   device.DeviceType,
-		Protocol:     device.Protocol,
-		Manufacturer: device.Manufacturer,
-		Model:        device.Model,
-		IPAddr:       device.IPAddr,
-		Port:         device.Port,
-		ChannelCount: device.ChannelCount,
-		OnlineStatus: device.OnlineStatus,
-		PTZEnabled:   device.PTZEnabled,
-		VoiceEnabled: device.VoiceEnabled,
-		DeptID:       device.DeptID,
-		Location:     device.Location,
-		Status:       device.Status,
-		CreatedAt:    device.CreatedAt.Format("2006-01-02 15:04:05"),
-	}, nil
+	return deviceToResponse(device), nil
 }

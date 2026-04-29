@@ -43,11 +43,11 @@ func (h *PTZHandler) DirectionControl(c *gin.Context) {
 
 // ZoomControl 变焦控制
 func (h *PTZHandler) ZoomControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	var req struct {
 		Action string `json:"action" binding:"required"`
-	Speed  int    `json:"speed"`
+		Speed  int    `json:"speed"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, errorx.ErrInvalidParam, "参数错误")
@@ -64,7 +64,7 @@ func (h *PTZHandler) ZoomControl(c *gin.Context) {
 
 // FocusControl 聚焦控制
 func (h *PTZHandler) FocusControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	var req struct {
 		Action string `json:"action" binding:"required"`
@@ -85,7 +85,7 @@ func (h *PTZHandler) FocusControl(c *gin.Context) {
 
 // SetPreset 设置预置位
 func (h *PTZHandler) SetPreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	var req struct {
 		PresetNo   int    `json:"preset_no" binding:"required"`
@@ -106,7 +106,7 @@ func (h *PTZHandler) SetPreset(c *gin.Context) {
 
 // CallPreset 调用预置位
 func (h *PTZHandler) CallPreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	presetNo, _ := strconv.Atoi(c.Param("preset_no"))
 
 	if err := h.ptzService.CallPreset(c.Request.Context(), channelID, presetNo); err != nil {
@@ -119,7 +119,7 @@ func (h *PTZHandler) CallPreset(c *gin.Context) {
 
 // DeletePreset 删除预置位
 func (h *PTZHandler) DeletePreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	presetNo, _ := strconv.Atoi(c.Param("preset_no"))
 
 	if err := h.ptzService.DeletePreset(c.Request.Context(), channelID, presetNo); err != nil {
@@ -132,7 +132,7 @@ func (h *PTZHandler) DeletePreset(c *gin.Context) {
 
 // GetPresets 获取预置位列表
 func (h *PTZHandler) GetPresets(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("channel_id"), 10, 64)
+	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 
 	presets, err := h.ptzService.GetPresets(c.Request.Context(), channelID)
 	if err != nil {

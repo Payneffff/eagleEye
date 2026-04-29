@@ -6,7 +6,8 @@ import (
 	"eagleeye/internal/pkg/response"
 	"eagleeye/internal/service"
 	"strconv"
-	"time"
+	"crypto/rand"
+	"encoding/hex"
 
 	"github.com/gin-gonic/gin"
 )
@@ -37,7 +38,9 @@ func (h *OpenAPIHandler) GetToken(c *gin.Context) {
 		return
 	}
 
-	token := "open_token_" + req.AppKey + "_" + string(time.Now().Unix())
+	tokenBytes := make([]byte, 32)
+	rand.Read(tokenBytes)
+	token := "open_" + hex.EncodeToString(tokenBytes)
 	response.Success(c, gin.H{
 		"access_token": token,
 		"token_type":   "Bearer",

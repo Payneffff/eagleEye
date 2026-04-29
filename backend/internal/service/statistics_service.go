@@ -42,6 +42,29 @@ func (s *statisticsService) GetDashboard(ctx context.Context) (*dto.DashboardSta
 
 	alertStats, _ := s.daoProvider.AlertDAO().GetStatistics(ctx, "", "")
 
+	todayCount := 0
+	pendingCount := 0
+	if v, ok := alertStats["today"]; ok {
+		switch val := v.(type) {
+		case int64:
+			todayCount = int(val)
+		case float64:
+			todayCount = int(val)
+		case int:
+			todayCount = val
+		}
+	}
+	if v, ok := alertStats["pending"]; ok {
+		switch val := v.(type) {
+		case int64:
+			pendingCount = int(val)
+		case float64:
+			pendingCount = int(val)
+		case int:
+			pendingCount = val
+		}
+	}
+
 	return &dto.DashboardStatsResponse{
 		Devices: dto.DeviceStats{
 			Total:      len(deviceTotal),
@@ -54,8 +77,8 @@ func (s *statisticsService) GetDashboard(ctx context.Context) (*dto.DashboardSta
 			AIEnabled: aiEnabled,
 		},
 		Alerts: dto.AlertStats{
-			Today:   int(alertStats["today"].(int64)),
-			Pending: int(alertStats["pending"].(int64)),
+			Today:   todayCount,
+			Pending: pendingCount,
 		},
 		Storage: dto.StorageStats{
 			Total:     2000,

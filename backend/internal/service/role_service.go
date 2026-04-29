@@ -16,6 +16,7 @@ type RoleService interface {
 	GetByID(ctx context.Context, id uint64) (*dto.RoleResponse, error)
 	List(ctx context.Context, page, pageSize int, keyword string) ([]*dto.RoleResponse, int64, error)
 	GetPermissionTree(ctx context.Context) ([]*dto.MenuTree, error)
+	AssignPermissions(ctx context.Context, roleID uint64, menuIDs []uint64) error
 }
 
 // roleService 角色服务实现
@@ -77,7 +78,10 @@ func (s *roleService) Update(ctx context.Context, id uint64, req *dto.UpdateRole
 	}
 
 	if req.MenuIDs != nil {
-
+		s.daoProvider.RoleDAO().DeleteRoleMenus(ctx, id)
+		for _, menuID := range req.MenuIDs {
+			s.daoProvider.RoleDAO().AssignRoleMenu(ctx, id, menuID)
+		}
 	}
 
 	return s.GetByID(ctx, id)
@@ -155,4 +159,17 @@ func (s *roleService) GetPermissionTree(ctx context.Context) ([]*dto.MenuTree, e
 	}
 
 	return buildMenuTree(menuMap), nil
+}
+
+func (s *roleService) AssignPermissions(ctx context.Context, roleID uint64, menuIDs []uint64) error {
+	_, err := s.daoProvider.RoleDAO().GetByID(ctx, roleID)
+	if err != nil {
+		return errorx.Wrap(errorx.ErrInternal, err)
+	}
+
+	s.daoProvider.RoleDAO().DeleteRoleMenus(ctx, roleID)
+	for _, menuID := range menuIDs {
+		s.daoProvider.RoleDAO().AssignRoleMenu(ctx, roleID, menuID)
+	}
+	return nil
 }

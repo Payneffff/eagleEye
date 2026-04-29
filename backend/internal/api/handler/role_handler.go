@@ -130,3 +130,23 @@ func (h *RoleHandler) GetPermissionTree(c *gin.Context) {
 
 	response.Success(c, gin.H{"menus": tree})
 }
+
+// AssignPermissions 分配角色权限
+func (h *RoleHandler) AssignPermissions(c *gin.Context) {
+	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+
+	var req struct {
+		MenuIDs []uint64 `json:"menu_ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "参数错误")
+		return
+	}
+
+	if err := h.roleService.AssignPermissions(c.Request.Context(), id, req.MenuIDs); err != nil {
+		response.Error(c, errorx.ErrInternal, "分配权限失败")
+		return
+	}
+
+	response.Success(c, nil)
+}

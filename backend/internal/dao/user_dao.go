@@ -4,6 +4,7 @@ import (
 	"context"
 	"eagleeye/internal/model/entity"
 	"eagleeye/internal/dao/postgres"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -87,5 +88,8 @@ func (d *userDAO) List(ctx context.Context, page, pageSize int, keyword string, 
 }
 
 func (d *userDAO) UpdateLoginInfo(ctx context.Context, id uint64, ip string) error {
-	return d.db.WithContext(ctx).Model(&entity.User{}).Where("id = ?", id).UpdateColumn("last_login_ip", ip).Error
+	return d.db.WithContext(ctx).Model(&entity.User{}).Where("id = ?", id).Updates(map[string]interface{}{
+		"last_login_ip":  ip,
+		"last_login_at":  time.Now(),
+	}).Error
 }

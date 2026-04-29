@@ -101,6 +101,9 @@ type Dept struct {
 	ParentID  uint64         `gorm:"default:0;index" json:"parent_id"`
 	DeptName  string         `gorm:"size:64;not null" json:"dept_name"`
 	Sort      int            `gorm:"default:0" json:"sort"`
+	Leader    string         `gorm:"size:64" json:"leader"`
+	Phone     string         `gorm:"size:32" json:"phone"`
+	Email     string         `gorm:"size:128" json:"email"`
 	Status    int            `gorm:"default:1" json:"status"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`

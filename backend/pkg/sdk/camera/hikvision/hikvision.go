@@ -29,7 +29,7 @@ func (h *HikvisionSDK) Disconnect() error {
 func (h *HikvisionSDK) GetStreamURL(ctx context.Context, channelNo int, protocol string) (string, error) {
 	url := fmt.Sprintf("rtsp://%s:%d@%s:%d/h264/ch%02d/main/av_stream",
 		h.config.Username, h.config.Password,
-		h.config.IPAddr, h.config.Port, channelNo)
+		h.config.IPAddress, h.config.Port, channelNo)
 	return url, nil
 }
 

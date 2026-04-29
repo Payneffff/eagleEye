@@ -1,13 +1,5 @@
 package dto
 
-// UpdateChannelRequest 更新通道请求
-type UpdateChannelRequest struct {
-	ChannelName string `json:"channel_name"`
-	AIEnabled   int    `json:"ai_enabled"`
-	PTZEnabled  int    `json:"ptz_enabled"`
-	Status      int    `json:"status"`
-}
-
 // AIConfigResponse AI配置响应
 type AIConfigResponse struct {
 	ID                   uint64          `json:"id"`

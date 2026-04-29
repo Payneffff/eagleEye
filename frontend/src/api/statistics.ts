@@ -37,21 +37,25 @@ export interface HourlyHeatmapData {
 }
 
 export function getOverview() {
-  return request.get('/statistics/overview')
+  return request.get('/statistics/dashboard')
 }
 
 export function getWeeklyTrend(params?: { start_date?: string; end_date?: string }) {
-  return request.get('/statistics/weekly-trend', { params })
+  return request.get('/statistics/detection', { params })
 }
 
 export function getDeviceOnlineRate() {
-  return request.get('/statistics/device-online-rate')
+  return request.get('/statistics/device-online')
 }
 
 export function getDetectTypeRank(params?: { limit?: number }) {
-  return request.get('/statistics/detect-type-rank', { params })
+  return request.get('/statistics/detection', { params })
 }
 
 export function getHourlyHeatmap(params?: { start_date?: string; end_date?: string }) {
-  return request.get('/statistics/hourly-heatmap', { params })
+  return request.get('/statistics/detection', { params })
+}
+
+export function getAlertStatistics(params?: { start_date?: string; end_date?: string }) {
+  return request.get('/alerts/statistics', { params })
 }

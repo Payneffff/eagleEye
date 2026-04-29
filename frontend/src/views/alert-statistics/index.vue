@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import request from '@/api/request'
+import { getAlertStatistics } from '@/api/statistics'
 
 const timeRange = ref('week')
 const trendChartRef = ref<HTMLDivElement>()
@@ -89,7 +89,7 @@ let typeChart: any = null
 
 async function loadData() {
   try {
-    const data = await request.get('/statistics/alert', { params: { time_range: timeRange.value } }) as any
+    const data = await getAlertStatistics({ start_date: timeRange.value }) as any
     metrics.value = [
       { label: '总告警数', value: data?.total || 0, color: 'text-gray-900' },
       { label: '待处理', value: data?.pending || 0, color: 'text-yellow-600' },
@@ -110,7 +110,7 @@ async function initCharts() {
     const echarts = await import('echarts')
     if (trendChartRef.value) {
       trendChart = echarts.init(trendChartRef.value)
-      const trendData = await request.get('/statistics/alert/trend', { params: { time_range: timeRange.value } }) as any
+      const trendData = await getAlertStatistics({ start_date: timeRange.value }) as any
       trendChart.setOption({
         tooltip: { trigger: 'axis' },
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
@@ -121,7 +121,7 @@ async function initCharts() {
     }
     if (typeChartRef.value) {
       typeChart = echarts.init(typeChartRef.value)
-      const typeData = await request.get('/statistics/alert/type-distribution', { params: { time_range: timeRange.value } }) as any
+      const typeData = await getAlertStatistics({ start_date: timeRange.value }) as any
       typeChart.setOption({
         tooltip: { trigger: 'item' },
         series: [{ type: 'pie', radius: ['40%', '70%'], data: typeData?.items || [], emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0,0,0,0.5)' } } }]

@@ -29,7 +29,7 @@ func (d *DahuaSDK) Disconnect() error {
 func (d *DahuaSDK) GetStreamURL(ctx context.Context, channelNo int, protocol string) (string, error) {
 	url := fmt.Sprintf("rtsp://%s:%d@%s:%d/cam/realmonitor?channel=%d&subtype=0",
 		d.config.Username, d.config.Password,
-		d.config.IPAddr, d.config.Port, channelNo)
+		d.config.IPAddress, d.config.Port, channelNo)
 	return url, nil
 }
 

@@ -33,8 +33,8 @@ export const useAlertStore = defineStore('alert', () => {
     }
   }
 
-  async function handleAlert(id: number) {
-    await handleAlertApi(id)
+  async function handleAlert(id: number, remark?: string) {
+    await handleAlertApi(id, { status: 2, remark })
     const alert = alerts.value.find(a => a.id === id)
     if (alert) {
       if (alert.status === 0) stats.value.pending--

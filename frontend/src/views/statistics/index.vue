@@ -75,7 +75,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import request from '@/api/request'
+import { getOverview, getWeeklyTrend, getDetectTypeRank } from '@/api/statistics'
 
 const timeRange = ref('week')
 const trendChartRef = ref<HTMLDivElement>()
@@ -95,17 +95,17 @@ let typeChart: any = null
 
 async function loadData() {
   try {
-    const data = await request.get('/statistics/overview', { params: { time_range: timeRange.value } }) as any
+    const data = await getOverview() as any
     overviewCards.value = [
-      { label: '总设备数', value: data?.total_devices || 0, color: 'text-gray-900' },
-      { label: '在线设备', value: data?.online_devices || 0, color: 'text-green-600' },
-      { label: '今日识别', value: data?.today_detections || 0, color: 'text-primary' },
-      { label: '今日告警', value: data?.today_alerts || 0, color: 'text-danger' },
-      { label: '告警处理率', value: data?.handle_rate || 0, color: 'text-success' },
+      { label: '总设备数', value: data?.devices?.total || 0, color: 'text-gray-900' },
+      { label: '在线设备', value: data?.devices?.online || 0, color: 'text-green-600' },
+      { label: '今日识别', value: data?.channels?.total || 0, color: 'text-primary' },
+      { label: '今日告警', value: data?.alerts?.today || 0, color: 'text-danger' },
+      { label: '告警处理率', value: data?.alerts?.pending || 0, color: 'text-success' },
     ]
-    onlineDevices.value = data?.online_devices || 0
-    offlineDevices.value = (data?.total_devices || 0) - (data?.online_devices || 0)
-    totalDevices.value = data?.total_devices || 0
+    onlineDevices.value = data?.devices?.online || 0
+    offlineDevices.value = (data?.devices?.total || 0) - (data?.devices?.online || 0)
+    totalDevices.value = data?.devices?.total || 0
     onlineRate.value = totalDevices.value ? Math.round(onlineDevices.value / totalDevices.value * 100) : 0
     detectTypeStats.value = data?.detect_types || []
   } catch {}
@@ -116,7 +116,7 @@ async function initCharts() {
     const echarts = await import('echarts')
     if (trendChartRef.value) {
       trendChart = echarts.init(trendChartRef.value)
-      const trendData = await request.get('/statistics/detection/trend', { params: { time_range: timeRange.value } }) as any
+      const trendData = await getWeeklyTrend({ start_date: timeRange.value }) as any
       trendChart.setOption({
         tooltip: { trigger: 'axis' },
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
@@ -127,7 +127,7 @@ async function initCharts() {
     }
     if (typeChartRef.value) {
       typeChart = echarts.init(typeChartRef.value)
-      const typeData = await request.get('/statistics/detection/type-distribution', { params: { time_range: timeRange.value } }) as any
+      const typeData = await getDetectTypeRank() as any
       typeChart.setOption({
         tooltip: { trigger: 'item' },
         series: [{ type: 'pie', radius: ['40%', '70%'], data: typeData?.items || [] }]

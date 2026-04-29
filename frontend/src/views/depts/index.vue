@@ -8,7 +8,7 @@
     <div class="rounded-xl border bg-white p-6 shadow-sm">
       <div class="space-y-1">
         <template v-for="dept in departments" :key="dept.id">
-          <DeptNode :dept="dept" :level="0" @edit="openAddModal" @delete="confirmDelete" />
+          <DeptTreeNode :dept="dept" :level="0" @edit="openAddModal" @delete="confirmDelete" />
         </template>
         <div v-if="!departments.length" class="py-8 text-center text-gray-400">暂无部门数据</div>
       </div>
@@ -20,7 +20,7 @@
         <form @submit.prevent="saveDept" class="space-y-4">
           <div>
             <label class="mb-1 block text-sm font-medium text-gray-700">部门名称 <span class="text-red-500">*</span></label>
-            <input v-model="deptForm.name" type="text" required class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
+            <input v-model="deptForm.dept_name" type="text" required class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -31,6 +31,10 @@
               <label class="mb-1 block text-sm font-medium text-gray-700">联系电话</label>
               <input v-model="deptForm.phone" type="text" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
             </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">邮箱</label>
+            <input v-model="deptForm.email" type="email" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" />
           </div>
           <div class="flex justify-end gap-3 pt-2">
             <button type="button" class="rounded-lg border px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" @click="showModal = false">取消</button>
@@ -44,42 +48,54 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import request from '@/api/request'
-import type { DeptNode as DeptNodeType } from '@/types'
+import { getDeptTree, createDept, updateDept, deleteDept } from '@/api/dept'
+import DeptTreeNode from '@/components/DeptTreeNode.vue'
 
-const departments = ref<DeptNodeType[]>([])
+interface DeptItem {
+  id: number
+  parent_id: number
+  dept_name: string
+  sort: number
+  leader: string
+  phone: string
+  email: string
+  status: number
+  children?: DeptItem[]
+}
+
+const departments = ref<DeptItem[]>([])
 const showModal = ref(false)
-const editingDept = ref<DeptNodeType | null>(null)
-const deptForm = ref({ name: '', leader: '', phone: '', parent_id: 0 })
+const editingDept = ref<DeptItem | null>(null)
+const deptForm = ref({ dept_name: '', leader: '', phone: '', email: '', parent_id: 0, sort: 0, status: 1 })
 
 async function loadDepts() {
   try {
-    const data = await request.get('/depts/tree') as any
+    const data = await getDeptTree() as any
     departments.value = Array.isArray(data) ? data : (data?.list || [])
   } catch {}
 }
 
-function openAddModal(parent: DeptNodeType | null) {
+function openAddModal(parent: DeptItem | null) {
   editingDept.value = null
-  deptForm.value = { name: '', leader: '', phone: '', parent_id: parent?.id || 0 }
+  deptForm.value = { dept_name: '', leader: '', phone: '', email: '', parent_id: parent?.id || 0, sort: 0, status: 1 }
   showModal.value = true
 }
 
 async function saveDept() {
   try {
     if (editingDept.value) {
-      await request.put(`/depts/${editingDept.value.id}`, deptForm.value)
+      await updateDept(editingDept.value.id, deptForm.value)
     } else {
-      await request.post('/depts', deptForm.value)
+      await createDept(deptForm.value)
     }
     showModal.value = false
     loadDepts()
   } catch {}
 }
 
-async function confirmDelete(dept: DeptNodeType) {
-  if (!confirm(`确定删除部门「${dept.name}」？`)) return
-  try { await request.delete(`/depts/${dept.id}`); loadDepts() } catch {}
+async function confirmDelete(dept: DeptItem) {
+  if (!confirm(`确定删除部门「${dept.dept_name}」？`)) return
+  try { await deleteDept(dept.id); loadDepts() } catch {}
 }
 
 onMounted(loadDepts)

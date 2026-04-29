@@ -152,13 +152,13 @@ async function ackAlert(id: number) {
 }
 
 async function handleAlert(id: number) {
-  try { await handleAlertApi(id); loadAlerts() } catch {}
+  try { await handleAlertApi(id, { status: 2 }); loadAlerts() } catch {}
 }
 
 async function batchHandle() {
   if (!selectedIds.value.length) return
   try {
-    for (const id of selectedIds.value) { await handleAlertApi(id) }
+    for (const id of selectedIds.value) { await handleAlertApi(id, { status: 2 }) }
     selectedIds.value = []
     selectAll.value = false
     loadAlerts()

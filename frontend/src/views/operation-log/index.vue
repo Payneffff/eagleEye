@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import request from '@/api/request'
+import { getOperationLogs, exportOperationLogs } from '@/api/operation-log'
 import { LOG_MODULE_MAP, LOG_ACTION_MAP } from '@/lib/constants'
 import type { OperationLog } from '@/types'
 
@@ -77,9 +77,9 @@ const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 async function loadLogs() {
   try {
     const params: any = { page: page.value, page_size: pageSize.value }
-    if (keyword.value) params.keyword = keyword.value
+    if (keyword.value) params.username = keyword.value
     if (filterModule.value) params.module = filterModule.value
-    const data = await request.get('/system/logs', { params }) as any
+    const data = await getOperationLogs(params) as any
     logList.value = data?.list || []
     total.value = data?.total || 0
   } catch {}
@@ -89,10 +89,10 @@ function searchLogs() { page.value = 1; loadLogs() }
 
 async function exportLogs() {
   try {
-    const res = await request.get('/system/logs/export', { params: { module: filterModule.value }, responseType: 'blob' }) as any
+    const res = await exportOperationLogs({ module: filterModule.value }) as any
     const url = URL.createObjectURL(res)
     const a = document.createElement('a')
-    a.href = url; a.download = `operation_logs_${Date.now()}.xlsx`; a.click()
+    a.href = url; a.download = `operation_logs_${Date.now()}.json`; a.click()
     URL.revokeObjectURL(url)
   } catch {}
 }
