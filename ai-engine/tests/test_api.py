@@ -82,7 +82,7 @@ class TestModelsEndpoint:
 
     @pytest.mark.asyncio
     async def test_detect_types_returns_all_types(self):
-        """GET /detect-types 应返回所有8种检测类型"""
+        """GET /detect-types 应返回所有12种检测类型"""
         from app.main import app
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -90,13 +90,15 @@ class TestModelsEndpoint:
             assert response.status_code == 200
             data = response.json()
             types = data.get("types", [])
-            assert len(types) == 8, f"应有8种检测类型，实际{len(types)}"
+            assert len(types) == 12, f"应有12种检测类型，实际{len(types)}"
 
             type_codes = {t['code'] for t in types}
             expected_codes = {
                 'person_intrusion', 'helmet_missing', 'vest_missing',
                 'vehicle_detection', 'smoke_fire', 'area_occupancy',
                 'loitering', 'fall_detection',
+                'boundary_crossing', 'person_gathering', 'vehicle_parking',
+                'face_recognition',
             }
             assert expected_codes.issubset(type_codes), f"缺少检测类型: {expected_codes - type_codes}"
 

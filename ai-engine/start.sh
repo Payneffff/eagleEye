@@ -1,23 +1,32 @@
 #!/bin/bash
+set -e
 
-cd /opt/eagleeye/ai-engine
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
-# 激活虚拟环境
-source .venv/bin/activate
+if [ -f .env ]; then
+    export $(grep -v '^#' .env | xargs)
+fi
 
-# 设置环境变量
-export CUDA_VISIBLE_DEVICES=0
-export PYTHONPATH=/opt/eagleeye/ai-engine
-export LOG_LEVEL=INFO
-export HOST=0.0.0.0
-export PORT=8004
-export ENGINE_PATH=models/yolo11x.engine
+export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
+export PYTHONPATH="${SCRIPT_DIR}:${PYTHONPATH}"
+export LOG_LEVEL=${LOG_LEVEL:-INFO}
 
-# 启动服务
-exec uvicorn app.main:app \
-    --host $HOST \
-    --port $PORT \
-    --workers 1 \
+HOST=${HOST:-0.0.0.0}
+PORT=${PORT:-8004}
+WORKERS=${WORKERS:-1}
+
+echo "=========================================="
+echo " EagleEye AI Engine v1.0"
+echo " Host: ${HOST}:${PORT}"
+echo " Workers: ${WORKERS}"
+echo " GPU: ${CUDA_VISIBLE_DEVICES}"
+echo " Log Level: ${LOG_LEVEL}"
+echo "=========================================="
+
+exec python -m uvicorn app.main:app \
+    --host "${HOST}" \
+    --port "${PORT}" \
+    --workers "${WORKERS}" \
     --loop uvloop \
-    --access-log \
-    --error-logfile /opt/eagleeye/logs/ai-engine.error.log
+    --log-level "${LOG_LEVEL,,}"

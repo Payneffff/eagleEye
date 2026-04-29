@@ -92,7 +92,27 @@ class AlertGenerator:
             'title': '跌倒检测',
             'level': 1,
             'template': '{location}区域检测到人员跌倒！置信度{confidence:.0%}'
-        }
+        },
+        'boundary_crossing': {
+            'title': '越界检测',
+            'level': 2,
+            'template': '{location}区域检测到越界行为，置信度{confidence:.0%}'
+        },
+        'person_gathering': {
+            'title': '人员聚集',
+            'level': 2,
+            'template': '{location}区域检测到人员聚集，置信度{confidence:.0%}'
+        },
+        'vehicle_parking': {
+            'title': '车辆违停',
+            'level': 3,
+            'template': '{location}区域检测到违规停车，置信度{confidence:.0%}'
+        },
+        'face_recognition': {
+            'title': '人脸识别',
+            'level': 3,
+            'template': '{location}区域检测到人脸，置信度{confidence:.0%}'
+        },
     }
 
     def __init__(self):
@@ -121,12 +141,15 @@ class AlertGenerator:
         ]
 
     def _is_time_valid(self, rule: AlertRule) -> bool:
-        """检查当前时间是否在规则生效时段内"""
+        """检查当前时间是否在规则生效时段内（支持跨午夜范围如22:00-06:00）"""
         if not rule.time_start or not rule.time_end:
             return True
 
         now = datetime.now().strftime('%H:%M')
-        return rule.time_start <= now <= rule.time_end
+        if rule.time_start <= rule.time_end:
+            return rule.time_start <= now <= rule.time_end
+        else:
+            return now >= rule.time_start or now <= rule.time_end
 
     def _is_suppressed(self, channel_id: int, alert_type: str, bbox: List[int]) -> bool:
         """检查是否被抑制（短时间内不重复告警）"""

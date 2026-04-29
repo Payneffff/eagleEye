@@ -51,6 +51,9 @@ dependencies = [
 
     # 类型检查辅助
     "typing-extensions>=4.12.0",
+
+    # API限流
+    "slowapi>=0.1.9",
 ]
 
 [project.optional-dependencies]
@@ -87,6 +90,7 @@ module = [
     "pycuda.*",
     "scipy.*",
     "ultralytics.*",
+    "slowapi.*",
 ]
 ignore_missing_imports = true
 
