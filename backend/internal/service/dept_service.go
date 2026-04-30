@@ -116,9 +116,12 @@ func (s *deptService) Delete(ctx context.Context, id uint64) error {
 		return errorx.New(errorx.ErrNotFound)
 	}
 
-	children, _ := s.daoProvider.DeptDAO().GetChildren(ctx, id)
+	children, err := s.daoProvider.DeptDAO().GetChildren(ctx, id)
+	if err != nil {
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
 	if len(children) > 0 {
-		return errorx.NewWithMsg(100001, "存在子部门，无法删除")
+		return errorx.New(errorx.ErrDeptHasChildren)
 	}
 
 	return s.daoProvider.DeptDAO().Delete(ctx, id)

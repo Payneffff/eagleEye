@@ -9,7 +9,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// JWTAuth JWT认证中间件
 func JWTAuth(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
@@ -40,15 +39,29 @@ func JWTAuth(secret string) gin.HandlerFunc {
 			return
 		}
 
-		if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-			userID := uint64(claims["user_id"].(float64))
-			username := claims["username"].(string)
-			c.Set("user_id", userID)
-			c.Set("username", username)
-			c.Next()
-		} else {
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok || !token.Valid {
 			response.Error(c, errorx.ErrTokenInvalid, "Token无效")
 			c.Abort()
+			return
 		}
+
+		userIDFloat, ok := claims["user_id"].(float64)
+		if !ok {
+			response.Error(c, errorx.ErrTokenInvalid, "Token缺少用户信息")
+			c.Abort()
+			return
+		}
+
+		username, ok := claims["username"].(string)
+		if !ok {
+			response.Error(c, errorx.ErrTokenInvalid, "Token缺少用户名信息")
+			c.Abort()
+			return
+		}
+
+		c.Set("user_id", uint64(userIDFloat))
+		c.Set("username", username)
+		c.Next()
 	}
 }

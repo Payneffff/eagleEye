@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import request from '@/api/request'
+import { getDetectTypes as getDetectTypesApi, createDetectType as createDetectTypeApi, updateDetectType as updateDetectTypeApi, deleteDetectType as deleteDetectTypeApi } from '@/api/channel'
 import { BUILTIN_DETECT_TYPES } from '@/lib/constants'
 
 export interface DetectType {
@@ -49,8 +49,8 @@ export function useDetectTypes() {
   async function fetchDetectTypes() {
     if (loaded.value) return detectTypes.value
     try {
-      const data = await request.get('/ai-config/detect-types') as any
-      detectTypes.value = data?.list || []
+      const data = await getDetectTypesApi() as any
+      detectTypes.value = data?.list || data || []
       loaded.value = true
     } catch {
       detectTypes.value = Object.entries(BUILTIN_DETECT_TYPES).map(([code, info], idx) => ({
@@ -64,21 +64,21 @@ export function useDetectTypes() {
   }
 
   async function createDetectType(data: Partial<DetectType>) {
-    const res = await request.post('/ai-config/detect-types', data) as any
+    const res = await createDetectTypeApi(data) as any
     loaded.value = false
     await fetchDetectTypes()
     return res
   }
 
   async function updateDetectType(id: number, data: Partial<DetectType>) {
-    const res = await request.put(`/ai-config/detect-types/${id}`, data) as any
+    const res = await updateDetectTypeApi(id, data) as any
     loaded.value = false
     await fetchDetectTypes()
     return res
   }
 
   async function deleteDetectType(id: number) {
-    await request.delete(`/ai-config/detect-types/${id}`)
+    await deleteDetectTypeApi(id)
     loaded.value = false
     await fetchDetectTypes()
   }

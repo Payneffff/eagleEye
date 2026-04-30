@@ -1,60 +1,60 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-900">识别记录</h1>
-      <div class="flex items-center gap-3">
-        <select v-model="filterType" class="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary">
+      <h1 class="text-lg font-semibold text-slate-900">识别记录</h1>
+      <div class="flex items-center gap-2">
+        <select v-model="filterType" class="rounded-md border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-primary">
           <option value="">全部类型</option>
           <option v-for="(info, key) in DETECT_TYPE_MAP" :key="key" :value="key">{{ info.label }}</option>
         </select>
-        <input v-model="keyword" type="text" placeholder="搜索通道名称" class="rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none focus:border-primary" @keyup.enter="searchRecords" />
-        <button class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors" @click="exportRecords">导出</button>
+        <input v-model="keyword" type="text" placeholder="搜索通道名称" class="rounded-md border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary/20" @keyup.enter="searchRecords" />
+        <button class="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50" @click="exportRecords">导出</button>
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-xl border bg-white shadow-sm">
+    <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <table class="w-full">
         <thead>
-          <tr class="border-b bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-            <th class="px-6 py-4">通道</th>
-            <th class="px-6 py-4">检测类型</th>
-            <th class="px-6 py-4">目标</th>
-            <th class="px-6 py-4">置信度</th>
-            <th class="px-6 py-4">延迟</th>
-            <th class="px-6 py-4">截图</th>
-            <th class="px-6 py-4">时间</th>
+          <tr class="border-b border-slate-100 bg-slate-50/80 text-left text-xs font-medium text-slate-500">
+            <th class="px-4 py-3">通道</th>
+            <th class="px-4 py-3">检测类型</th>
+            <th class="px-4 py-3">目标</th>
+            <th class="px-4 py-3">置信度</th>
+            <th class="px-4 py-3">延迟</th>
+            <th class="px-4 py-3">截图</th>
+            <th class="px-4 py-3">时间</th>
           </tr>
         </thead>
-        <tbody class="divide-y">
-          <tr v-for="rec in recordList" :key="rec.id" class="hover:bg-gray-50 transition-colors">
-            <td class="px-6 py-4 text-sm text-gray-900">{{ rec.channel_name }}</td>
-            <td class="px-6 py-4">
-              <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', DETECT_TYPE_MAP[rec.detect_type]?.bgColor || 'bg-gray-100', DETECT_TYPE_MAP[rec.detect_type]?.color || 'text-gray-600']">
+        <tbody class="divide-y divide-slate-100">
+          <tr v-for="rec in recordList" :key="rec.id" class="hover:bg-slate-50/50">
+            <td class="px-4 py-3 text-sm text-slate-900">{{ rec.channel_name }}</td>
+            <td class="px-4 py-3">
+              <span :class="['rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600', DETECT_TYPE_MAP[rec.detect_type]?.bgColor, DETECT_TYPE_MAP[rec.detect_type]?.color]">
                 {{ DETECT_TYPE_MAP[rec.detect_type]?.label || rec.detect_type }}
               </span>
             </td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ rec.class_name }}</td>
-            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ (rec.confidence * 100).toFixed(1) }}%</td>
-            <td class="px-6 py-4 text-sm text-gray-500">{{ rec.latency_ms }}ms</td>
-            <td class="px-6 py-4">
-              <img v-if="rec.snapshot_url" :src="rec.snapshot_url" class="h-10 w-14 rounded object-cover" />
-              <span v-else class="text-xs text-gray-400">无截图</span>
+            <td class="px-4 py-3 text-sm text-slate-500">{{ rec.class_name }}</td>
+            <td class="px-4 py-3 text-sm font-medium text-slate-900">{{ (rec.confidence * 100).toFixed(1) }}%</td>
+            <td class="px-4 py-3 text-sm text-slate-400">{{ rec.latency_ms }}ms</td>
+            <td class="px-4 py-3">
+              <img v-if="rec.snapshot_url" :src="rec.snapshot_url" class="h-9 w-13 rounded object-cover" />
+              <span v-else class="text-xs text-slate-400">无截图</span>
             </td>
-            <td class="px-6 py-4 text-sm text-gray-500">{{ rec.created_at }}</td>
+            <td class="px-4 py-3 text-xs text-slate-400">{{ rec.created_at }}</td>
           </tr>
           <tr v-if="!recordList.length">
-            <td colspan="7" class="px-6 py-12 text-center text-gray-400">暂无识别记录</td>
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">暂无识别记录</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div v-if="total > pageSize" class="flex items-center justify-between">
-      <span class="text-sm text-gray-500">共 {{ total }} 条记录</span>
+      <span class="text-xs text-slate-400">共 {{ total }} 条记录</span>
       <div class="flex items-center gap-2">
-        <button :disabled="page <= 1" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 hover:bg-gray-50" @click="page--">上一页</button>
-        <span class="text-sm text-gray-600">第 {{ page }} / {{ totalPages }} 页</span>
-        <button :disabled="page >= totalPages" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 hover:bg-gray-50" @click="page++">下一页</button>
+        <button :disabled="page <= 1" class="rounded-md border border-slate-200 px-2.5 py-1 text-xs disabled:opacity-40 hover:bg-slate-50" @click="page--">上一页</button>
+        <span class="text-xs text-slate-500">{{ page }} / {{ totalPages }}</span>
+        <button :disabled="page >= totalPages" class="rounded-md border border-slate-200 px-2.5 py-1 text-xs disabled:opacity-40 hover:bg-slate-50" @click="page++">下一页</button>
       </div>
     </div>
   </div>
@@ -103,3 +103,4 @@ async function exportRecords() {
 watch([filterType], () => { page.value = 1; loadRecords() })
 watch(page, loadRecords)
 onMounted(() => { fetchDetectTypes(); loadRecords() })
+</script>

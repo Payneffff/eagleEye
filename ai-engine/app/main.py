@@ -123,7 +123,7 @@ async def verify_api_key(api_key: str = Security(api_key_header)):
     return True
 
 
-def decode_image(image_data: str) -> np.ndarray:
+async def decode_image(image_data: str) -> np.ndarray:
     if len(image_data) > MAX_IMAGE_SIZE_MB * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Image data exceeds {MAX_IMAGE_SIZE_MB}MB limit")
 
@@ -136,8 +136,8 @@ def decode_image(image_data: str) -> np.ndarray:
 
         import httpx
         try:
-            with httpx.Client(timeout=10.0) as client:
-                r = client.get(image_data)
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                r = await client.get(image_data)
                 r.raise_for_status()
                 img_array = np.frombuffer(r.content, dtype=np.uint8)
                 img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
@@ -226,6 +226,18 @@ async def lifespan(app: FastAPI):
         logger.warning(f"[WARN] Vest classifier loading failed: {e}")
 
     state.alert_generator = AlertGenerator()
+    default_rules = [
+        {"rule_name": "人员入侵告警", "rule_type": "person_intrusion", "alert_level": "high", "suppress_enabled": True, "suppress_duration": 60},
+        {"rule_name": "未戴安全帽告警", "rule_type": "helmet_missing", "alert_level": "high", "suppress_enabled": True, "suppress_duration": 60},
+        {"rule_name": "未穿反光衣告警", "rule_type": "vest_missing", "alert_level": "high", "suppress_enabled": True, "suppress_duration": 60},
+        {"rule_name": "车辆检测告警", "rule_type": "vehicle_detection", "alert_level": "medium", "suppress_enabled": True, "suppress_duration": 120},
+        {"rule_name": "烟火检测告警", "rule_type": "smoke_fire", "alert_level": "critical", "suppress_enabled": True, "suppress_duration": 30},
+        {"rule_name": "区域占用告警", "rule_type": "area_occupancy", "alert_level": "medium", "suppress_enabled": True, "suppress_duration": 120},
+        {"rule_name": "徘徊滞留告警", "rule_type": "loitering", "alert_level": "medium", "suppress_enabled": True, "suppress_duration": 180},
+        {"rule_name": "跌倒检测告警", "rule_type": "fall_detection", "alert_level": "critical", "suppress_enabled": True, "suppress_duration": 30},
+    ]
+    state.alert_generator.load_rules(default_rules)
+    logger.info(f"Loaded {len(default_rules)} default alert rules")
     state.stream_processor = VideoStreamProcessor()
 
     batch_config = BatchConfig(
@@ -281,7 +293,7 @@ cors_origins = os.getenv("CORS_ORIGINS", "*")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins.split(",") if cors_origins != "*" else ["*"],
-    allow_credentials=True if cors_origins == "*" else False,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -319,12 +331,12 @@ async def health_check():
 
 @app.post("/detect", response_model=DetectionResult)
 @limiter.limit("100/minute")
-async def detect(request: Request, detection_request: DetectionRequest):
+async def detect(request: Request, detection_request: DetectionRequest, _auth=Depends(verify_api_key)):
     if not state.is_ready:
         raise HTTPException(status_code=503, detail="检测模型未加载")
 
     start = time.time()
-    image = decode_image(detection_request.image)
+    image = await decode_image(detection_request.image)
 
     cached = state.detection_cache.get(image) if state.detection_cache else None
     if cached is not None:
@@ -353,14 +365,14 @@ async def detect(request: Request, detection_request: DetectionRequest):
 
 @app.post("/detect/batch", response_model=BatchDetectionResult)
 @limiter.limit("30/minute")
-async def detect_batch(request: Request, batch_request: BatchDetectionRequest):
+async def detect_batch(request: Request, batch_request: BatchDetectionRequest, _auth=Depends(verify_api_key)):
     if not state.is_ready:
         raise HTTPException(status_code=503, detail="检测模型未加载")
 
     start = time.time()
     results = []
     for img_data in batch_request.images:
-        image = decode_image(img_data)
+        image = await decode_image(img_data)
         s = time.time()
         dets = await asyncio.to_thread(
             _run_sync_inference, state.detector, image,
@@ -391,7 +403,7 @@ async def detect_helmet(
         raise HTTPException(status_code=503, detail="模型未就绪")
 
     start = time.time()
-    image_arr = decode_image(image)
+    image_arr = await decode_image(image)
     person_dets = await asyncio.to_thread(
         _run_sync_inference, state.detector, image_arr, 0.4, 0.45,
     )
@@ -441,7 +453,7 @@ async def detect_vest(
         raise HTTPException(status_code=503, detail="模型未就绪")
 
     start = time.time()
-    image_arr = decode_image(image)
+    image_arr = await decode_image(image)
     person_dets = await asyncio.to_thread(
         _run_sync_inference, state.detector, image_arr, 0.4, 0.45,
     )
@@ -490,7 +502,7 @@ async def comprehensive_detect(
         raise HTTPException(status_code=503, detail="检测模型未加载")
 
     start = time.time()
-    image_arr = decode_image(image)
+    image_arr = await decode_image(image)
     det_results = await asyncio.to_thread(
         _run_sync_inference, state.detector, image_arr, 0.45, 0.45,
     )
@@ -539,7 +551,7 @@ async def comprehensive_detect(
 
 
 @app.post("/streams/start")
-async def start_stream(channel_id: int, source_url: str, fps: float = 10.0, resize_width: int = 640):
+async def start_stream(channel_id: int, source_url: str, fps: float = 10.0, resize_width: int = 640, _auth=Depends(verify_api_key)):
     if state.stream_processor is None:
         raise HTTPException(status_code=500, detail="Stream processor not initialized")
     config = StreamConfig(channel_id=channel_id, source_url=source_url, fps=fps, resize_width=resize_width or None)
@@ -550,7 +562,7 @@ async def start_stream(channel_id: int, source_url: str, fps: float = 10.0, resi
 
 
 @app.post("/streams/stop")
-async def stop_stream(channel_id: int):
+async def stop_stream(channel_id: int, _auth=Depends(verify_api_key)):
     if state.stream_processor is None or not state.stream_processor.remove_stream(channel_id):
         raise HTTPException(status_code=404, detail=f"Channel {channel_id} not found")
     return {"message": f"Stream {channel_id} stopped"}
@@ -564,7 +576,7 @@ async def get_streams_status():
 
 
 @app.post("/models/reload")
-async def reload_models():
+async def reload_models(_auth=Depends(verify_api_key)):
     if state.model_manager is None:
         raise HTTPException(status_code=500, detail="Model manager not initialized")
     results = state.model_manager.reload_all()
@@ -627,7 +639,7 @@ async def get_gpu_info():
 
 
 @app.post("/gpu/cleanup")
-async def cleanup_gpu(aggressive: bool = False):
+async def cleanup_gpu(aggressive: bool = False, _auth=Depends(verify_api_key)):
     if state.gpu_manager is None:
         raise HTTPException(status_code=500, detail="GPU manager not initialized")
     state.gpu_manager.cleanup(aggressive=aggressive)
@@ -635,7 +647,7 @@ async def cleanup_gpu(aggressive: bool = False):
 
 
 @app.post("/cache/clear")
-async def clear_cache(channel_id: Optional[int] = None):
+async def clear_cache(channel_id: Optional[int] = None, _auth=Depends(verify_api_key)):
     if state.detection_cache is None:
         raise HTTPException(status_code=500, detail="Cache not initialized")
     state.detection_cache.invalidate(channel_id)
@@ -664,7 +676,7 @@ async def get_alert_rules():
 
 
 @app.post("/alert-rules/reload")
-async def reload_alert_rules(rules: List[Dict[str, Any]]):
+async def reload_alert_rules(rules: List[Dict[str, Any]], _auth=Depends(verify_api_key)):
     if state.alert_generator is None:
         raise HTTPException(status_code=503, detail="Alert generator not initialized")
     state.alert_generator.load_rules(rules)
@@ -718,10 +730,15 @@ async def list_detect_types():
 if __name__ == "__main__":
     import uvicorn
     cfg = get_config()
+    loop = "uvloop"
+    try:
+        import uvloop as _uvloop  # noqa: F401
+    except ImportError:
+        loop = "asyncio"
     uvicorn.run(
         "app.main:app",
         host=os.getenv("HOST", cfg.server.host),
         port=int(os.getenv("PORT", str(cfg.server.port))),
         workers=1,
-        loop="uvloop",
+        loop=loop,
     )

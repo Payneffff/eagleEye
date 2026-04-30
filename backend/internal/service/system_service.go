@@ -72,18 +72,22 @@ func (s *systemService) UpdateConfig(ctx context.Context, req *dto.SystemConfigR
 	for key, value := range updates {
 		cfg, err := s.daoProvider.SysConfigDAO().GetByKey(ctx, key)
 		if err != nil {
-			continue
+			return errorx.Wrap(errorx.ErrDatabaseError, err)
 		}
 		if cfg != nil {
 			cfg.ConfigValue = value
-			s.daoProvider.SysConfigDAO().Update(ctx, cfg)
+			if err := s.daoProvider.SysConfigDAO().Update(ctx, cfg); err != nil {
+				return errorx.Wrap(errorx.ErrDatabaseError, err)
+			}
 		} else {
-			s.daoProvider.SysConfigDAO().Create(ctx, &entity.SysConfig{
+			if err := s.daoProvider.SysConfigDAO().Create(ctx, &entity.SysConfig{
 				ConfigKey:   key,
 				ConfigValue: value,
 				ValueType:   "string",
 				IsSystem:    1,
-			})
+			}); err != nil {
+				return errorx.Wrap(errorx.ErrDatabaseError, err)
+			}
 		}
 	}
 	return nil

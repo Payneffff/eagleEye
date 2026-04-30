@@ -42,11 +42,16 @@ func (s *aiConfigService) GetByChannelID(ctx context.Context, channelID uint64) 
 		return nil, errorx.New(errorx.ErrAIConfigNotFound)
 	}
 
-	rois, _ := s.daoProvider.AIConfigDAO().GetROIByConfigID(ctx, config.ID)
+	rois, err := s.daoProvider.AIConfigDAO().GetROIByConfigID(ctx, config.ID)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 	var roiDTOs []dto.ROIConfigDTO
 	for _, roi := range rois {
 		var coords []map[string]float64
-		json.Unmarshal([]byte(roi.Coordinates), &coords)
+		if err := json.Unmarshal([]byte(roi.Coordinates), &coords); err != nil {
+			coords = nil
+		}
 
 		roiDTOs = append(roiDTOs, dto.ROIConfigDTO{
 			ID:          roi.ID,
@@ -60,7 +65,9 @@ func (s *aiConfigService) GetByChannelID(ctx context.Context, channelID uint64) 
 	}
 
 	var scheduleConfig interface{}
-	json.Unmarshal([]byte(config.ScheduleConfig), &scheduleConfig)
+	if err := json.Unmarshal([]byte(config.ScheduleConfig), &scheduleConfig); err != nil {
+		scheduleConfig = nil
+	}
 
 	return &dto.AIConfigResponse{
 		ID:                  config.ID,
@@ -89,7 +96,10 @@ func (s *aiConfigService) GetByChannelID(ctx context.Context, channelID uint64) 
 }
 
 func (s *aiConfigService) Save(ctx context.Context, channelID uint64, req *dto.CreateAIConfigRequest) (*dto.AIConfigResponse, error) {
-	existing, _ := s.daoProvider.AIConfigDAO().GetByChannelID(ctx, channelID)
+	existing, err := s.daoProvider.AIConfigDAO().GetByChannelID(ctx, channelID)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 
 	scheduleJSON, _ := json.Marshal(req.ScheduleConfig)
 
@@ -114,44 +124,135 @@ func (s *aiConfigService) Save(ctx context.Context, channelID uint64, req *dto.C
 		Status:              1,
 	}
 
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
 	if existing != nil {
 		config.ID = existing.ID
-		s.daoProvider.AIConfigDAO().DeleteROIByConfigID(ctx, existing.ID)
-		s.daoProvider.AIConfigDAO().Update(ctx, config)
+		if err := tx.Where("config_id = ?", existing.ID).Delete(&entity.ROIConfig{}).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
+		if err := tx.Save(config).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
 	} else {
-		s.daoProvider.AIConfigDAO().Create(ctx, config)
+		if err := tx.Create(config).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
 	}
 
 	for _, roiReq := range req.ROIConfigs {
 		coordJSON, _ := json.Marshal(roiReq.Coordinates)
 		roi := &entity.ROIConfig{
-			ConfigID:   config.ID,
-			ROIType:    roiReq.ROIType,
-			ROIName:    roiReq.ROIName,
+			ConfigID:    config.ID,
+			ROIType:     roiReq.ROIType,
+			ROIName:     roiReq.ROIName,
 			Coordinates: string(coordJSON),
-			Direction:  roiReq.Direction,
-			Color:      roiReq.Color,
+			Direction:   roiReq.Direction,
+			Color:       roiReq.Color,
 		}
-		s.daoProvider.AIConfigDAO().CreateROI(ctx, roi)
+		if err := tx.Create(roi).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	return s.GetByChannelID(ctx, channelID)
 }
 
 func (s *aiConfigService) BatchUpdate(ctx context.Context, channelIDs []uint64, configMap map[string]interface{}) error {
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
 	for _, channelID := range channelIDs {
-		existing, _ := s.daoProvider.AIConfigDAO().GetByChannelID(ctx, channelID)
-		if existing != nil {
-			if detectPerson, ok := configMap["detect_person"]; ok {
-				existing.DetectPerson = detectPerson.(int)
+		var existing entity.AIConfig
+		if err := tx.Where("channel_id = ?", channelID).First(&existing).Error; err != nil {
+			continue
+		}
+
+		updates := map[string]interface{}{}
+		if v, ok := configMap["detect_person"]; ok {
+			if intVal, ok := toInt(v); ok {
+				updates["detect_person"] = intVal
 			}
-			if threshold, ok := configMap["confidence_threshold"]; ok {
-				existing.ConfidenceThreshold = threshold.(float64)
+		}
+		if v, ok := configMap["confidence_threshold"]; ok {
+			if floatVal, ok := toFloat64(v); ok {
+				updates["confidence_threshold"] = floatVal
 			}
-			s.daoProvider.AIConfigDAO().Update(ctx, existing)
+		}
+		if v, ok := configMap["detect_interval"]; ok {
+			if intVal, ok := toInt(v); ok {
+				updates["detect_interval"] = intVal
+			}
+		}
+		if v, ok := configMap["suppress_duration"]; ok {
+			if intVal, ok := toInt(v); ok {
+				updates["suppress_duration"] = intVal
+			}
+		}
+
+		if len(updates) > 0 {
+			if err := tx.Model(&existing).Updates(updates).Error; err != nil {
+				tx.Rollback()
+				return errorx.Wrap(errorx.ErrDatabaseError, err)
+			}
 		}
 	}
+
+	if err := tx.Commit().Error; err != nil {
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
 	return nil
+}
+
+func toInt(v interface{}) (int, bool) {
+	switch val := v.(type) {
+	case int:
+		return val, true
+	case int64:
+		return int(val), true
+	case float64:
+		return int(val), true
+	case json.Number:
+		if i, err := val.Int64(); err == nil {
+			return int(i), true
+		}
+	}
+	return 0, false
+}
+
+func toFloat64(v interface{}) (float64, bool) {
+	switch val := v.(type) {
+	case float64:
+		return val, true
+	case int:
+		return float64(val), true
+	case int64:
+		return float64(val), true
+	case json.Number:
+		if f, err := val.Float64(); err == nil {
+			return f, true
+		}
+	}
+	return 0, false
 }
 
 func (s *aiConfigService) GetDetectTypes(ctx context.Context) ([]dto.DetectTypeResponse, error) {
@@ -238,7 +339,7 @@ func (s *aiConfigService) UpdateDetectType(ctx context.Context, id uint64, req *
 		return nil, errorx.New(errorx.ErrNotFound)
 	}
 	if dt.IsBuiltin == 1 && req.Code != nil && *req.Code != dt.Code {
-		return nil, errorx.NewWithMsg(400001, "内置类型不可修改编码")
+		return nil, errorx.NewWithMsg(errorx.ErrDetectTypeBuiltin, "内置类型不可修改编码")
 	}
 	updates := map[string]interface{}{}
 	if req.Name != nil { updates["name"] = *req.Name }
@@ -248,7 +349,9 @@ func (s *aiConfigService) UpdateDetectType(ctx context.Context, id uint64, req *
 	if req.Color != nil { updates["color"] = *req.Color }
 	if req.SortOrder != nil { updates["sort_order"] = *req.SortOrder }
 	if req.Status != nil { updates["status"] = *req.Status }
-	db.WithContext(ctx).Model(&dt).Updates(updates)
+	if err := db.WithContext(ctx).Model(&dt).Updates(updates).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 	db.WithContext(ctx).First(&dt, id)
 	return &dto.DetectTypeResponse{
 		ID: dt.ID, Code: dt.Code, Name: dt.Name, Category: dt.Category,
@@ -264,7 +367,7 @@ func (s *aiConfigService) DeleteDetectType(ctx context.Context, id uint64) error
 		return errorx.New(errorx.ErrNotFound)
 	}
 	if dt.IsBuiltin == 1 {
-		return errorx.NewWithMsg(400002, "内置类型不可删除")
+		return errorx.NewWithMsg(errorx.ErrDetectTypeBuiltin, "内置类型不可删除")
 	}
 	return db.WithContext(ctx).Delete(&dt).Error
 }
@@ -339,7 +442,9 @@ func (s *aiConfigService) UpdateModel(ctx context.Context, id uint64, req *dto.U
 	if req.GPUMemoryMB != nil { updates["gpu_memory_mb"] = *req.GPUMemoryMB }
 	if req.Status != nil { updates["status"] = *req.Status }
 	if req.Remark != nil { updates["remark"] = *req.Remark }
-	db.WithContext(ctx).Model(&m).Updates(updates)
+	if err := db.WithContext(ctx).Model(&m).Updates(updates).Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 	return s.GetModel(ctx, id)
 }
 
@@ -350,7 +455,7 @@ func (s *aiConfigService) DeleteModel(ctx context.Context, id uint64) error {
 		return errorx.New(errorx.ErrNotFound)
 	}
 	if m.IsDefault == 1 {
-		return errorx.NewWithMsg(400003, "默认模型不可删除")
+		return errorx.NewWithMsg(errorx.ErrModelBuiltin, "默认模型不可删除")
 	}
 	return db.WithContext(ctx).Delete(&m).Error
 }
@@ -361,6 +466,19 @@ func (s *aiConfigService) SetDefaultModel(ctx context.Context, id uint64) error 
 	if err := db.WithContext(ctx).First(&m, id).Error; err != nil {
 		return errorx.New(errorx.ErrNotFound)
 	}
-	db.WithContext(ctx).Model(&entity.AIModel{}).Where("is_default = ?", 1).Update("is_default", 0)
-	return db.WithContext(ctx).Model(&m).Update("is_default", 1).Error
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+	if err := tx.Model(&entity.AIModel{}).Where("is_default = ?", 1).Update("is_default", 0).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+	if err := tx.Model(&m).Update("is_default", 1).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+	return tx.Commit().Error
 }

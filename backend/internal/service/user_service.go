@@ -2,12 +2,13 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
 	"eagleeye/internal/model/entity"
 	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
-	"fmt"
+	"encoding/hex"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -17,6 +18,7 @@ import (
 // UserService 用户服务接口
 type UserService interface {
 	Login(ctx context.Context, req *request.LoginRequest) (*dto.LoginResponse, error)
+	RefreshToken(ctx context.Context, userID uint64) (*dto.LoginResponse, error)
 	Create(ctx context.Context, req *dto.CreateUserRequest) (*dto.UserResponse, error)
 	Update(ctx context.Context, id uint64, req *dto.UpdateUserRequest) (*dto.UserResponse, error)
 	Delete(ctx context.Context, id uint64) error
@@ -96,6 +98,36 @@ func (s *userService) Login(ctx context.Context, req *request.LoginRequest) (*dt
 
 	// 更新登录信息
 	s.daoProvider.UserDAO().UpdateLoginInfo(ctx, user.ID, "")
+
+	return &dto.LoginResponse{
+		AccessToken: token,
+		TokenType:   "Bearer",
+		ExpiresIn:   int(s.jwtExpire.Seconds()),
+		User: dto.UserInfo{
+			ID:       user.ID,
+			Username: user.Username,
+			Nickname: user.Nickname,
+			Avatar:   user.Avatar,
+		},
+	}, nil
+}
+
+func (s *userService) RefreshToken(ctx context.Context, userID uint64) (*dto.LoginResponse, error) {
+	user, err := s.daoProvider.UserDAO().GetByID(ctx, userID)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	if user == nil {
+		return nil, errorx.New(errorx.ErrUserNotFound)
+	}
+	if user.Status != 1 {
+		return nil, errorx.New(errorx.ErrUserDisabled)
+	}
+
+	token, err := s.generateToken(user.ID, user.Username)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 
 	return &dto.LoginResponse{
 		AccessToken: token,
@@ -255,7 +287,9 @@ func (s *userService) ResetPassword(ctx context.Context, id uint64) (string, err
 	}
 
 	// 生成随机密码
-	newPassword := fmt.Sprintf("Pass%d", time.Now().Unix()%10000)
+	newPasswordBytes := make([]byte, 4)
+	rand.Read(newPasswordBytes)
+	newPassword := "Pass@" + hex.EncodeToString(newPasswordBytes)
 	hashedPwd, err := hashPassword(newPassword)
 	if err != nil {
 		return "", errorx.Wrap(errorx.ErrInternal, err)

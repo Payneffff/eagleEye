@@ -44,12 +44,22 @@ func NewAlertService(daoProvider dao.DAOProvider) AlertService {
 func (s *alertService) List(ctx context.Context, req request.AlertListRequest) (*dto.AlertListResponse, error) {
 	var startTime, endTime *time.Time
 	if req.StartTime != "" {
-		t, _ := time.Parse("2006-01-02 15:04:05", req.StartTime)
-		startTime = &t
+		t, err := time.Parse("2006-01-02 15:04:05", req.StartTime)
+		if err != nil {
+			t, err = time.Parse("2006-01-02", req.StartTime)
+		}
+		if err == nil {
+			startTime = &t
+		}
 	}
 	if req.EndTime != "" {
-		t, _ := time.Parse("2006-01-02 15:04:05", req.EndTime)
-		endTime = &t
+		t, err := time.Parse("2006-01-02 15:04:05", req.EndTime)
+		if err != nil {
+			t, err = time.Parse("2006-01-02", req.EndTime)
+		}
+		if err == nil {
+			endTime = &t
+		}
 	}
 
 	alerts, total, err := s.daoProvider.AlertDAO().List(ctx, req.Page, req.PageSize, req.ChannelID, req.AlertType, req.AlertLevel, req.Status, startTime, endTime)
@@ -59,12 +69,25 @@ func (s *alertService) List(ctx context.Context, req request.AlertListRequest) (
 
 	var list []*dto.AlertItemResponse
 	for _, alert := range alerts {
+		channelName := fmt.Sprintf("通道%d", alert.ChannelID)
+		deviceName := "未知设备"
+		if alert.ChannelID > 0 {
+			if ch, err := s.daoProvider.ChannelDAO().GetByID(ctx, alert.ChannelID); err == nil && ch != nil {
+				channelName = ch.ChannelName
+				if ch.DeviceID > 0 {
+					if dev, err := s.daoProvider.DeviceDAO().GetByID(ctx, ch.DeviceID); err == nil && dev != nil {
+						deviceName = dev.DeviceName
+					}
+				}
+			}
+		}
+
 		list = append(list, &dto.AlertItemResponse{
 			ID:           alert.ID,
 			AlertNo:      alert.AlertNo,
 			ChannelID:    alert.ChannelID,
-			ChannelName:  fmt.Sprintf("通道%d", alert.ChannelID),
-			DeviceName:   "设备",
+			ChannelName:  channelName,
+			DeviceName:   deviceName,
 			AlertType:    alert.AlertType,
 			AlertLevel:   alert.AlertLevel,
 			AlertTitle:   alert.AlertTitle,
@@ -97,12 +120,25 @@ func (s *alertService) GetByID(ctx context.Context, id uint64) (*dto.AlertDetail
 		return nil, errorx.New(errorx.ErrAlertNotFound)
 	}
 
+	channelName := fmt.Sprintf("通道%d", alert.ChannelID)
+	deviceName := "未知设备"
+	if alert.ChannelID > 0 {
+		if ch, err := s.daoProvider.ChannelDAO().GetByID(ctx, alert.ChannelID); err == nil && ch != nil {
+			channelName = ch.ChannelName
+			if ch.DeviceID > 0 {
+				if dev, err := s.daoProvider.DeviceDAO().GetByID(ctx, ch.DeviceID); err == nil && dev != nil {
+					deviceName = dev.DeviceName
+				}
+			}
+		}
+	}
+
 	return &dto.AlertDetailResponse{
 		ID:           alert.ID,
 		AlertNo:      alert.AlertNo,
 		ChannelID:    alert.ChannelID,
-		ChannelName:  fmt.Sprintf("通道%d", alert.ChannelID),
-		DeviceName:   "设备",
+		ChannelName:  channelName,
+		DeviceName:   deviceName,
 		AlertType:    alert.AlertType,
 		AlertLevel:   alert.AlertLevel,
 		AlertTitle:   alert.AlertTitle,
@@ -126,7 +162,7 @@ func (s *alertService) Acknowledge(ctx context.Context, id uint64) error {
 		return errorx.New(errorx.ErrAlertNotFound)
 	}
 	if alert.Status != 0 {
-		return errorx.NewWithMsg(400, "告警已确认或处理")
+		return errorx.New(errorx.ErrAlertAlreadyDone)
 	}
 
 	now := time.Now()
@@ -149,10 +185,31 @@ func (s *alertService) Handle(ctx context.Context, id uint64, req *dto.HandleAle
 }
 
 func (s *alertService) BatchHandle(ctx context.Context, ids []uint64, status int, remark string) error {
-	for _, id := range ids {
-		s.Handle(ctx, id, &dto.HandleAlertRequest{Status: status, Remark: remark})
+	if len(ids) == 0 {
+		return errorx.New(errorx.ErrInvalidParam)
 	}
-	return nil
+
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	now := time.Now()
+	if err := tx.Model(&entity.AlertRecord{}).
+		Where("id IN ?", ids).
+		Updates(map[string]interface{}{
+			"status":        status,
+			"handle_remark": remark,
+			"handled_at":    now,
+		}).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+
+	return tx.Commit().Error
 }
 
 func (s *alertService) GetStatistics(ctx context.Context, startDate, endDate string) (map[string]interface{}, error) {

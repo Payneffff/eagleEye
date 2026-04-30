@@ -1,122 +1,90 @@
 <template>
-  <div class="mt-0 rounded-xl border bg-white p-5 shadow-lg">
-    <div class="mb-4 flex items-center justify-between">
-      <h4 class="text-sm font-semibold text-gray-900">云台控制</h4>
-      <span v-if="status" :class="['rounded-full px-2 py-0.5 text-xs font-medium', status === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600']">
+  <div class="rounded-lg border border-slate-200 bg-white p-4">
+    <div class="mb-3 flex items-center justify-between">
+      <h4 class="text-xs font-medium text-slate-900">云台控制</h4>
+      <span v-if="status" :class="['rounded-full px-1.5 py-0.5 text-[11px] font-medium', status === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600']">
         {{ statusText }}
       </span>
     </div>
 
     <div class="flex flex-col items-center gap-1">
       <div class="flex gap-1">
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('left_up')" @mouseup="stopCommand" @mouseleave="stopCommand"
-        >
-          <ChevronUp :size="16" class="-rotate-45" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('left_up')" @mouseup="stopCommand" @mouseleave="stopCommand">
+          <ChevronUp :size="14" class="-rotate-45" />
         </button>
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('up')" @mouseup="stopCommand" @mouseleave="stopCommand"
-          @touchstart.prevent="startCommand('up')" @touchend.prevent="stopCommand"
-        >
-          <ChevronUp :size="24" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('up')" @mouseup="stopCommand" @mouseleave="stopCommand" @touchstart.prevent="startCommand('up')" @touchend.prevent="stopCommand">
+          <ChevronUp :size="18" />
         </button>
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('right_up')" @mouseup="stopCommand" @mouseleave="stopCommand"
-        >
-          <ChevronUp :size="16" class="rotate-45" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('right_up')" @mouseup="stopCommand" @mouseleave="stopCommand">
+          <ChevronUp :size="14" class="rotate-45" />
         </button>
       </div>
       <div class="flex items-center gap-1">
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('left')" @mouseup="stopCommand" @mouseleave="stopCommand"
-          @touchstart.prevent="startCommand('left')" @touchend.prevent="stopCommand"
-        >
-          <ChevronLeft :size="24" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('left')" @mouseup="stopCommand" @mouseleave="stopCommand" @touchstart.prevent="startCommand('left')" @touchend.prevent="stopCommand">
+          <ChevronLeft :size="18" />
         </button>
-        <button
-          class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 shadow-sm transition-all hover:bg-red-100 active:scale-95"
-          @click="sendCommand({ action: 'stop' })" title="停止"
-        >
-          <Square :size="14" />
+        <button class="flex h-9 w-9 items-center justify-center rounded-md bg-red-50 text-red-500 hover:bg-red-100 active:scale-95" @click="sendCommand({ action: 'stop' })" title="停止">
+          <Square :size="12" />
         </button>
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('right')" @mouseup="stopCommand" @mouseleave="stopCommand"
-          @touchstart.prevent="startCommand('right')" @touchend.prevent="stopCommand"
-        >
-          <ChevronRight :size="24" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('right')" @mouseup="stopCommand" @mouseleave="stopCommand" @touchstart.prevent="startCommand('right')" @touchend.prevent="stopCommand">
+          <ChevronRight :size="18" />
         </button>
       </div>
       <div class="flex gap-1">
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('left_down')" @mouseup="stopCommand" @mouseleave="stopCommand"
-        >
-          <ChevronDown :size="16" class="-rotate-45" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('left_down')" @mouseup="stopCommand" @mouseleave="stopCommand">
+          <ChevronDown :size="14" class="-rotate-45" />
         </button>
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('down')" @mouseup="stopCommand" @mouseleave="stopCommand"
-          @touchstart.prevent="startCommand('down')" @touchend.prevent="stopCommand"
-        >
-          <ChevronDown :size="24" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('down')" @mouseup="stopCommand" @mouseleave="stopCommand" @touchstart.prevent="startCommand('down')" @touchend.prevent="stopCommand">
+          <ChevronDown :size="18" />
         </button>
-        <button
-          class="flex h-11 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 shadow-sm transition-all active:scale-95 active:from-primary active:to-secondary active:text-white active:shadow-md"
-          @mousedown="startCommand('right_down')" @mouseup="stopCommand" @mouseleave="stopCommand"
-        >
-          <ChevronDown :size="16" class="rotate-45" />
+        <button class="flex h-10 w-10 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white active:scale-95" @mousedown="startCommand('right_down')" @mouseup="stopCommand" @mouseleave="stopCommand">
+          <ChevronDown :size="14" class="rotate-45" />
         </button>
       </div>
     </div>
 
-    <div class="mt-4 space-y-3">
+    <div class="mt-3 space-y-2.5">
       <div>
-        <p class="mb-2 text-xs font-medium text-gray-500">变焦</p>
+        <p class="mb-1.5 text-[11px] font-medium text-slate-500">变焦</p>
         <div class="flex items-center gap-2">
-          <button class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors hover:bg-primary hover:text-white" @click="sendCommand({ action: 'zoom_in', speed: zoomSpeed })"><ZoomIn :size="18" /></button>
-          <input v-model.number="zoomSpeed" type="range" min="1" max="10" class="h-1 flex-1 appearance-none rounded-full bg-gray-200 accent-primary" />
-          <button class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors hover:bg-primary hover:text-white" @click="sendCommand({ action: 'zoom_out', speed: zoomSpeed })"><ZoomOut :size="18" /></button>
+          <button class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white" @click="sendCommand({ action: 'zoom_in', speed: zoomSpeed })"><ZoomIn :size="14" /></button>
+          <input v-model.number="zoomSpeed" type="range" min="1" max="10" class="h-1 flex-1 appearance-none rounded-full bg-slate-200 accent-primary" />
+          <button class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white" @click="sendCommand({ action: 'zoom_out', speed: zoomSpeed })"><ZoomOut :size="14" /></button>
         </div>
       </div>
-
       <div>
-        <p class="mb-2 text-xs font-medium text-gray-500">焦距</p>
+        <p class="mb-1.5 text-[11px] font-medium text-slate-500">焦距</p>
         <div class="flex items-center gap-2">
-          <button class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors hover:bg-primary hover:text-white" @click="sendCommand({ action: 'focus_near', speed: focusSpeed })"><MoveHorizontal :size="18" /></button>
-          <input v-model.number="focusSpeed" type="range" min="1" max="10" class="h-1 flex-1 appearance-none rounded-full bg-gray-200 accent-primary" />
-          <button class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors hover:bg-primary hover:text-white" @click="sendCommand({ action: 'focus_far', speed: focusSpeed })"><MoveHorizontal :size="18" class="-scale-x-100" /></button>
+          <button class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white" @click="sendCommand({ action: 'focus_near', speed: focusSpeed })"><MoveHorizontal :size="14" /></button>
+          <input v-model.number="focusSpeed" type="range" min="1" max="10" class="h-1 flex-1 appearance-none rounded-full bg-slate-200 accent-primary" />
+          <button class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 text-slate-600 hover:bg-primary hover:text-white" @click="sendCommand({ action: 'focus_far', speed: focusSpeed })"><MoveHorizontal :size="14" class="-scale-x-100" /></button>
         </div>
       </div>
     </div>
 
-    <div class="mt-4 border-t pt-4">
-      <div class="mb-2 flex items-center justify-between">
-        <p class="text-xs font-medium text-gray-500">预置位</p>
-        <button class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors hover:bg-primary/20" @click="showAddPreset = true" title="添加预置位"><Plus :size="14" /></button>
+    <div class="mt-3 border-t border-slate-100 pt-3">
+      <div class="mb-1.5 flex items-center justify-between">
+        <p class="text-[11px] font-medium text-slate-500">预置位</p>
+        <button class="flex h-5 w-5 items-center justify-center rounded text-primary hover:bg-primary/10" @click="showAddPreset = true" title="添加预置位"><Plus :size="12" /></button>
       </div>
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex flex-wrap gap-1">
         <button
           v-for="preset in presets" :key="preset.preset_no"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-blue-50 hover:text-primary"
+          class="rounded-md bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-primary/5 hover:text-primary"
           @click="callPreset(preset.preset_no)"
         >
-          <MapPin :size="12" /> {{ preset.name }}
+          <MapPin :size="10" class="mr-0.5 inline" /> {{ preset.name }}
         </button>
-        <span v-if="presets.length === 0" class="text-xs text-gray-400">暂无预置位</span>
+        <span v-if="presets.length === 0" class="text-[11px] text-slate-400">暂无预置位</span>
       </div>
     </div>
 
-    <div v-if="showAddPreset" class="mt-3 rounded-lg border bg-gray-50 p-3">
-      <div class="flex items-center gap-2">
-        <input v-model.number="newPresetNo" type="number" min="1" placeholder="编号" class="w-16 rounded border border-gray-200 px-2 py-1 text-xs outline-none" />
-        <input v-model="newPresetName" type="text" placeholder="名称" class="flex-1 rounded border border-gray-200 px-2 py-1 text-xs outline-none" />
+    <div v-if="showAddPreset" class="mt-2 rounded-md border border-slate-200 bg-slate-50 p-2.5">
+      <div class="flex items-center gap-1.5">
+        <input v-model.number="newPresetNo" type="number" min="1" placeholder="编号" class="w-14 rounded border border-slate-200 px-1.5 py-1 text-xs outline-none" />
+        <input v-model="newPresetName" type="text" placeholder="名称" class="flex-1 rounded border border-slate-200 px-1.5 py-1 text-xs outline-none" />
         <button class="rounded bg-primary px-2 py-1 text-xs text-white" @click="savePreset">保存</button>
-        <button class="rounded bg-gray-200 px-2 py-1 text-xs text-gray-600" @click="showAddPreset = false">取消</button>
+        <button class="rounded bg-slate-200 px-2 py-1 text-xs text-slate-600" @click="showAddPreset = false">取消</button>
       </div>
     </div>
   </div>
@@ -125,7 +93,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Square, ZoomIn, ZoomOut, MoveHorizontal, MapPin, Plus } from 'lucide-vue-next'
-import request from '@/api/request'
+import { getPresets, sendDirection, callPreset as callPresetApi, savePreset as savePresetApi } from '@/api/ptz'
 import { PTZ_DEFAULT_SPEED } from '@/lib/constants'
 import type { Preset } from '@/types'
 
@@ -147,7 +115,7 @@ const presets = ref<Preset[]>([])
 onMounted(async () => {
   if (props.channelId) {
     try {
-      const data = await request.get(`/channels/${props.channelId}/ptz/presets`) as any
+      const data = await getPresets(props.channelId) as any
       presets.value = data?.list || data || []
     } catch {}
   }
@@ -165,7 +133,7 @@ function stopCommand() {
 
 async function sendCommand(cmd: any) {
   try {
-    await request.post(`/channels/${props.channelId}/ptz/direction`, cmd)
+    await sendDirection(props.channelId, cmd)
     status.value = 'ok'
     statusText.value = ''
     setTimeout(() => { status.value = ''; statusText.value = '' }, 1500)
@@ -178,22 +146,18 @@ async function sendCommand(cmd: any) {
 }
 
 async function callPreset(no: number) {
-  try {
-    await request.post(`/channels/${props.channelId}/ptz/presets/${no}/call`)
-  } catch {}
+  try { await callPresetApi(props.channelId, no) } catch {}
   emit('command', { action: 'call_preset', preset_no: no })
 }
 
 async function savePreset() {
   if (!newPresetNo.value || !newPresetName.value) return
   try {
-    await request.post(`/channels/${props.channelId}/ptz/presets`, {
-      preset_no: newPresetNo.value,
-      name: newPresetName.value
-    })
+    await savePresetApi(props.channelId, { preset_no: newPresetNo.value, name: newPresetName.value })
     presets.value.push({ preset_no: newPresetNo.value, name: newPresetName.value })
   } catch {}
   showAddPreset.value = false
   newPresetNo.value = presets.value.length + 1
   newPresetName.value = ''
 }
+</script>

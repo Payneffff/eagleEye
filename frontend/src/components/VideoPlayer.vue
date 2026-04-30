@@ -1,15 +1,15 @@
 <template>
-  <div :class="['video-player relative bg-black rounded-xl overflow-hidden', isFullscreen ? 'fixed inset-0 z-50 rounded-none' : '']">
+  <div :class="['video-player relative bg-black rounded-md overflow-hidden', isFullscreen ? 'fixed inset-0 z-50 rounded-none' : '']">
     <div ref="containerRef" class="relative w-full aspect-video">
-      <div v-if="loading" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80">
-        <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary/30 border-t-primary"></div>
-        <p class="text-sm">正在连接视频流...</p>
+      <div v-if="loading" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/70">
+        <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></div>
+        <p class="text-xs">连接中...</p>
       </div>
 
-      <div v-if="error" class="absolute inset-0 flex flex-col items-center justify-center gap-4 text-white">
-        <AlertCircle :size="48" class="text-red-400" />
-        <p class="text-sm">{{ error }}</p>
-        <button class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark transition-colors" @click="reconnect">重新连接</button>
+      <div v-if="error" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
+        <AlertCircle :size="36" class="text-red-400" />
+        <p class="text-xs">{{ error }}</p>
+        <button class="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-dark" @click="reconnect">重新连接</button>
       </div>
 
       <video
@@ -23,43 +23,43 @@
 
       <canvas v-if="showOverlay" ref="canvasRef" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-      <div class="absolute top-0 left-0 right-0 flex items-center justify-between p-3 bg-gradient-to-b from-black/70 to-transparent z-10">
-        <span class="text-sm font-medium text-white drop-shadow">{{ channelName }}</span>
-        <div class="flex items-center gap-2">
-          <span v-if="isRecording" class="flex items-center gap-1.5 rounded-full bg-red-500 px-2 py-0.5 text-xs font-medium text-white animate-pulse">
-            <Circle :size="8" /> 录制中
+      <div class="absolute top-0 left-0 right-0 flex items-center justify-between px-3 py-2 bg-gradient-to-b from-black/60 to-transparent z-10">
+        <span class="text-xs font-medium text-white">{{ channelName }}</span>
+        <div class="flex items-center gap-1.5">
+          <span v-if="isRecording" class="flex items-center gap-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[11px] font-medium text-white animate-pulse">
+            <Circle :size="6" /> REC
           </span>
-          <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="toggleRecord" :title="isRecording ? '停止录制' : '开始录制'">
-            <Video :size="16" />
+          <button class="flex h-7 w-7 items-center justify-center rounded bg-white/15 text-white hover:bg-white/25" @click="toggleRecord" :title="isRecording ? '停止录制' : '开始录制'">
+            <Video :size="14" />
           </button>
-          <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="handleSnapshot" title="截图">
-            <Camera :size="16" />
+          <button class="flex h-7 w-7 items-center justify-center rounded bg-white/15 text-white hover:bg-white/25" @click="handleSnapshot" title="截图">
+            <Camera :size="14" />
           </button>
-          <button class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25" @click="toggleFullscreen" title="全屏">
-            <Maximize2 :size="16" />
+          <button class="flex h-7 w-7 items-center justify-center rounded bg-white/15 text-white hover:bg-white/25" @click="toggleFullscreen" title="全屏">
+            <Maximize2 :size="14" />
           </button>
         </div>
       </div>
 
-      <div class="absolute bottom-0 left-0 right-0 flex items-center justify-between p-3 bg-gradient-to-t from-black/75 to-transparent z-10">
-        <div class="flex items-center gap-3">
-          <button class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20" @click="togglePlay" :title="isPlaying ? '暂停' : '播放'">
-            <Pause v-if="isPlaying" :size="18" />
-            <Play v-else :size="18" />
+      <div class="absolute bottom-0 left-0 right-0 flex items-center justify-between px-3 py-2 bg-gradient-to-t from-black/60 to-transparent z-10">
+        <div class="flex items-center gap-2">
+          <button class="flex h-7 w-7 items-center justify-center rounded bg-white/10 text-white hover:bg-white/20" @click="togglePlay" :title="isPlaying ? '暂停' : '播放'">
+            <Pause v-if="isPlaying" :size="14" />
+            <Play v-else :size="14" />
           </button>
-          <select v-model="currentProtocol" class="rounded-md bg-white/15 border-0 text-xs text-white outline-none cursor-pointer" @change="changeProtocol">
-            <option value="webrtc" class="bg-gray-900">WebRTC</option>
-            <option value="flv" class="bg-gray-900">FLV</option>
-            <option value="hls" class="bg-gray-900">HLS</option>
+          <select v-model="currentProtocol" class="rounded bg-white/15 text-[11px] text-white outline-none" @change="changeProtocol">
+            <option value="webrtc" class="bg-slate-900">WebRTC</option>
+            <option value="flv" class="bg-slate-900">FLV</option>
+            <option value="hls" class="bg-slate-900">HLS</option>
           </select>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="font-mono text-xs text-white/80 tabular-nums">{{ currentTime }}</span>
-          <button :class="['flex h-9 w-9 items-center justify-center rounded-lg text-white transition-colors', showOverlay ? 'bg-primary/50' : 'bg-white/10 hover:bg-white/20']" @click="toggleOverlay" title="检测框">
-            <BoxSelect :size="18" />
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] text-white/70 tabular-nums">{{ currentTime }}</span>
+          <button :class="['flex h-7 w-7 items-center justify-center rounded text-white', showOverlay ? 'bg-primary/60' : 'bg-white/10 hover:bg-white/20']" @click="toggleOverlay" title="检测框">
+            <BoxSelect :size="14" />
           </button>
-          <button v-if="ptzEnabled" :class="['flex h-9 w-9 items-center justify-center rounded-lg text-white transition-colors', showPtz ? 'bg-primary/50' : 'bg-white/10 hover:bg-white/20']" @click="$emit('toggle-ptz')" title="云台控制">
-            <Move :size="18" />
+          <button v-if="ptzEnabled" :class="['flex h-7 w-7 items-center justify-center rounded text-white', showPtz ? 'bg-primary/60' : 'bg-white/10 hover:bg-white/20']" @click="showPtz = !showPtz" title="云台控制">
+            <Move :size="14" />
           </button>
         </div>
       </div>
@@ -104,6 +104,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement>()
 const videoRef = ref<HTMLVideoElement>()
+const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 const loading = ref(true)
 const error = ref('')
@@ -111,7 +112,7 @@ const isPlaying = ref(true)
 const isRecording = ref(false)
 const isFullscreen = ref(false)
 const showOverlay = ref(true)
-const showPtz = ref(false)
+const showPtz = defineModel<boolean>('showPtz', { default: false })
 const currentProtocol = ref(props.protocol)
 const currentTime = ref('00:00:00')
 
@@ -160,7 +161,7 @@ function setVideoSource(url: string) {
 }
 
 function onLoaded() { loading.value = false }
-function onError() { setError('视频加载失败，请检查设备连接') }
+function onError() { setError('视频加载失败') }
 function setError(msg: string) { error.value = msg; loading.value = false; emit('error', msg) }
 function reconnect() { loadStream() }
 function togglePlay() { if (!videoRef.value) return; isPlaying.value ? videoRef.value.pause() : videoRef.value.play(); isPlaying.value = !isPlaying.value }
@@ -173,10 +174,7 @@ async function handleSnapshot() {
   c.height = videoRef.value.videoHeight
   c.getContext('2d')!.drawImage(videoRef.value, 0, 0)
   emit('snapshot', c.toDataURL('image/jpeg', 0.9))
-
-  if (props.channelId) {
-    try { await takeSnapshotApi(props.channelId) } catch {}
-  }
+  if (props.channelId) { try { await takeSnapshotApi(props.channelId) } catch {} }
 }
 
 async function toggleFullscreen() {
@@ -193,4 +191,5 @@ async function toggleFullscreen() {
 function changeProtocol() { loadStream() }
 function toggleOverlay() { showOverlay.value = !showOverlay.value }
 
-defineExpose({ reconnect, handleSnapshot, toggleRecord })
+defineExpose({ reconnect, handleSnapshot, toggleRecord, canvasRef })
+</script>

@@ -29,6 +29,18 @@ export function getDetectTypes() {
   return request.get('/ai-config/detect-types')
 }
 
+export function createDetectType(data: Partial<{ code: string; name: string; category: string; icon: string; description: string; color: string; sort_order: number }>) {
+  return request.post('/ai-config/detect-types', data)
+}
+
+export function updateDetectType(id: number, data: Partial<{ name: string; category: string; icon: string; description: string; color: string; sort_order: number; status: number }>) {
+  return request.put(`/ai-config/detect-types/${id}`, data)
+}
+
+export function deleteDetectType(id: number) {
+  return request.delete(`/ai-config/detect-types/${id}`)
+}
+
 export function getStreamURL(channelId: number, protocol: string = 'flv') {
   return request.get<any, { play_url: string; expires_at: number }>(
     `/channels/${channelId}/stream-url`,

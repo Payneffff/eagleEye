@@ -8,7 +8,6 @@ import (
 	"eagleeye/internal/pkg/errorx"
 )
 
-// RoleService 角色服务接口
 type RoleService interface {
 	Create(ctx context.Context, req *dto.CreateRoleRequest) (*dto.RoleResponse, error)
 	Update(ctx context.Context, id uint64, req *dto.UpdateRoleRequest) (*dto.RoleResponse, error)
@@ -19,12 +18,10 @@ type RoleService interface {
 	AssignPermissions(ctx context.Context, roleID uint64, menuIDs []uint64) error
 }
 
-// roleService 角色服务实现
 type roleService struct {
 	daoProvider dao.DAOProvider
 }
 
-// NewRoleService 创建角色服务
 func NewRoleService(daoProvider dao.DAOProvider) RoleService {
 	return &roleService{daoProvider: daoProvider}
 }
@@ -46,14 +43,30 @@ func (s *roleService) Create(ctx context.Context, req *dto.CreateRoleRequest) (*
 		Status:      req.Status,
 	}
 
-	if err := s.daoProvider.RoleDAO().Create(ctx, role); err != nil {
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if err := tx.Create(role).Error; err != nil {
+		tx.Rollback()
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	if len(req.MenuIDs) > 0 {
 		for _, menuID := range req.MenuIDs {
-			s.daoProvider.RoleDAO().AssignRoleMenu(ctx, role.ID, menuID)
+			if err := tx.Create(&entity.RoleMenu{RoleID: role.ID, MenuID: menuID}).Error; err != nil {
+				tx.Rollback()
+				return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+			}
 		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	return s.GetByID(ctx, role.ID)
@@ -73,15 +86,34 @@ func (s *roleService) Update(ctx context.Context, id uint64, req *dto.UpdateRole
 	role.DataScope = req.DataScope
 	role.Status = req.Status
 
-	if err := s.daoProvider.RoleDAO().Update(ctx, role); err != nil {
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if err := tx.Save(role).Error; err != nil {
+		tx.Rollback()
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	if req.MenuIDs != nil {
-		s.daoProvider.RoleDAO().DeleteRoleMenus(ctx, id)
-		for _, menuID := range req.MenuIDs {
-			s.daoProvider.RoleDAO().AssignRoleMenu(ctx, id, menuID)
+		if err := tx.Where("role_id = ?", id).Delete(&entity.RoleMenu{}).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 		}
+		for _, menuID := range req.MenuIDs {
+			if err := tx.Create(&entity.RoleMenu{RoleID: id, MenuID: menuID}).Error; err != nil {
+				tx.Rollback()
+				return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+			}
+		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	return s.GetByID(ctx, id)
@@ -95,7 +127,25 @@ func (s *roleService) Delete(ctx context.Context, id uint64) error {
 	if role == nil {
 		return errorx.New(errorx.ErrNotFound)
 	}
-	return s.daoProvider.RoleDAO().Delete(ctx, id)
+
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if err := tx.Where("role_id = ?", id).Delete(&entity.RoleMenu{}).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+	if err := tx.Delete(role).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+
+	return tx.Commit().Error
 }
 
 func (s *roleService) GetByID(ctx context.Context, id uint64) (*dto.RoleResponse, error) {
@@ -107,7 +157,10 @@ func (s *roleService) GetByID(ctx context.Context, id uint64) (*dto.RoleResponse
 		return nil, errorx.New(errorx.ErrNotFound)
 	}
 
-	menus, _ := s.daoProvider.MenuDAO().GetRoleMenus(ctx, id)
+	menus, err := s.daoProvider.MenuDAO().GetRoleMenus(ctx, id)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
 	var menuIDs []uint64
 	for _, m := range menus {
 		menuIDs = append(menuIDs, m.ID)
@@ -167,9 +220,24 @@ func (s *roleService) AssignPermissions(ctx context.Context, roleID uint64, menu
 		return errorx.Wrap(errorx.ErrInternal, err)
 	}
 
-	s.daoProvider.RoleDAO().DeleteRoleMenus(ctx, roleID)
-	for _, menuID := range menuIDs {
-		s.daoProvider.RoleDAO().AssignRoleMenu(ctx, roleID, menuID)
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if err := tx.Where("role_id = ?", roleID).Delete(&entity.RoleMenu{}).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
-	return nil
+	for _, menuID := range menuIDs {
+		if err := tx.Create(&entity.RoleMenu{RoleID: roleID, MenuID: menuID}).Error; err != nil {
+			tx.Rollback()
+			return errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
+	}
+
+	return tx.Commit().Error
 }

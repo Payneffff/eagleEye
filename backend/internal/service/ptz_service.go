@@ -34,7 +34,7 @@ func (s *ptzService) DirectionControl(ctx context.Context, channelID uint64, dir
 		return errorx.New(errorx.ErrChannelNotFound)
 	}
 	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
+		return errorx.New(errorx.ErrPtzNotSupported)
 	}
 	return nil
 }

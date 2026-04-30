@@ -2,6 +2,7 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import { useAuthStore } from '@/stores/auth'
 import { ERROR_CODES, REQUEST_TIMEOUT } from '@/lib/constants'
 import router from '@/router'
+import { toast } from 'vue-sonner'
 
 const request: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -59,7 +60,9 @@ request.interceptors.response.use(
         }
       }
 
-      return Promise.reject(new Error(data.message || '请求失败'))
+      const errMsg = data.message || '请求失败'
+      toast.error(errMsg)
+      return Promise.reject(new Error(errMsg))
     }
 
     return data.data
@@ -77,13 +80,16 @@ request.interceptors.response.use(
       const message = error.response.data
         ? (error.response.data as any).message || `请求错误 (${status})`
         : `请求错误 (${status})`
+      toast.error(message)
       return Promise.reject(new Error(message))
     }
 
     if (error.code === 'ECONNABORTED') {
+      toast.error('请求超时，请稍后重试')
       return Promise.reject(new Error('请求超时，请稍后重试'))
     }
 
+    toast.error('网络连接异常，请检查网络')
     return Promise.reject(error)
   }
 )

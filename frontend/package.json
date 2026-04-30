@@ -17,6 +17,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "dayjs": "^1.11.20",
+        "echarts": "^6.0.0",
         "lucide-vue-next": "^1.0.0",
         "motion-v": "^2.2.1",
         "nanoid": "^5.1.9",

@@ -1,73 +1,72 @@
 <template>
-  <div class="flex h-screen w-screen">
+  <div class="flex h-screen w-screen bg-muted">
     <aside
-      class="h-full bg-sidebar text-white transition-all duration-300 flex flex-col"
-      :class="isCollapsed ? 'w-16' : 'w-56'"
+      class="flex h-full flex-col border-r border-border bg-sidebar transition-all duration-200"
+      :class="isCollapsed ? 'w-[52px]' : 'w-[220px]'"
     >
-      <div class="flex h-16 items-center justify-center gap-3 border-b border-white/10">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary">
-          <Eye class="h-5 w-5" />
+      <div class="flex h-14 items-center gap-2.5 border-b border-border px-4">
+        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary">
+          <Eye class="h-4 w-4 text-white" />
         </div>
-        <span v-if="!isCollapsed" class="text-lg font-semibold tracking-wide">{{ SYSTEM_NAME }}</span>
+        <span v-if="!isCollapsed" class="text-sm font-semibold tracking-tight text-slate-800">{{ SYSTEM_NAME }}</span>
       </div>
 
-      <nav class="flex-1 overflow-y-auto px-3 py-4">
-        <router-link
-          v-for="item in menuItems"
-          :key="item.path"
-          :to="item.path"
-          class="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-all duration-200 hover:bg-sidebar-hover hover:text-white"
-          :class="{ 'bg-primary/20 text-white': $route.path === item.path }"
-        >
-          <component :is="item.icon" class="h-5 w-5 shrink-0" />
-          <span v-if="!isCollapsed">{{ item.title }}</span>
-        </router-link>
+      <nav class="flex-1 overflow-y-auto px-2 py-2">
+        <template v-for="(group, gi) in menuGroups" :key="gi">
+          <div v-if="!isCollapsed && group.label" class="mb-1 mt-4 px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400 first:mt-0">{{ group.label }}</div>
+          <router-link
+            v-for="item in group.items"
+            :key="item.path"
+            :to="item.path"
+            class="mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-500 transition-colors hover:bg-sidebar-hover hover:text-slate-700"
+            :class="{ 'bg-sidebar-active text-primary': $route.path === item.path }"
+          >
+            <component :is="item.icon" class="h-[18px] w-[18px] shrink-0" />
+            <span v-if="!isCollapsed">{{ item.title }}</span>
+          </router-link>
+        </template>
       </nav>
     </aside>
 
-    <div class="flex flex-1 flex-col overflow-hidden bg-gray-50">
-      <header class="flex h-16 items-center justify-between border-b bg-white px-6 shadow-sm">
+    <div class="flex flex-1 flex-col overflow-hidden">
+      <header class="flex h-14 items-center justify-between border-b border-border bg-surface px-5">
         <div class="flex items-center gap-3">
-          <button
-            class="rounded-md p-2 text-gray-500 transition-colors hover:bg-gray-100"
-            @click="toggleSidebar"
-          >
-            <Menu v-if="!isCollapsed" class="h-5 w-5" />
-            <PanelLeftClose v-else class="h-5 w-5" />
+          <button class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600" @click="toggleSidebar">
+            <Menu v-if="!isCollapsed" class="h-[18px] w-[18px]" />
+            <PanelLeftClose v-else class="h-[18px] w-[18px]" />
           </button>
-          <span class="text-sm text-gray-400">{{ currentRouteTitle }}</span>
+          <span class="text-[13px] text-slate-400">{{ currentRouteTitle }}</span>
         </div>
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3">
           <button
-            class="relative rounded-md p-2 text-gray-500 transition-colors hover:bg-gray-100"
+            class="relative rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
             @click="$router.push('/alerts')"
           >
-            <Bell class="h-5 w-5" />
+            <Bell class="h-[18px] w-[18px]" />
             <span v-if="alertStore.unreadCount > 0" class="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white">
               {{ alertStore.unreadCount > 9 ? '9+' : alertStore.unreadCount }}
             </span>
           </button>
 
-          <div class="flex items-center gap-2 text-sm text-gray-600">
-            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary p-0.5">
-              <div class="flex h-full w-full items-center justify-center rounded-full bg-white text-xs font-bold text-primary">
-                {{ (authStore.user?.nickname || authStore.user?.username || '?').charAt(0).toUpperCase() }}
-              </div>
+          <div class="h-5 w-px bg-border"></div>
+
+          <div class="flex items-center gap-2">
+            <div class="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-white">
+              {{ (authStore.user?.nickname || authStore.user?.username || '?').charAt(0).toUpperCase() }}
             </div>
-            <span class="font-medium">{{ authStore.user?.nickname || authStore.user?.username }}</span>
+            <span class="text-[13px] font-medium text-slate-700">{{ authStore.user?.nickname || authStore.user?.username }}</span>
           </div>
           <button
-            class="flex items-center gap-1.5 rounded-md bg-gray-100 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-200"
+            class="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[13px] text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
             @click="handleLogout"
           >
-            <LogOut class="h-4 w-4" />
-            退出
+            <LogOut class="h-3.5 w-3.5" />
           </button>
         </div>
       </header>
 
-      <main class="flex-1 overflow-y-auto p-6">
+      <main class="flex-1 overflow-y-auto p-5">
         <router-view />
       </main>
     </div>
@@ -96,24 +95,59 @@ const isCollapsed = ref(false)
 
 const currentRouteTitle = computed(() => (route.meta.title as string) || '')
 
-const menuItems = [
-  { path: '/dashboard', title: '工作台', icon: LayoutDashboard },
-  { path: '/monitor', title: '实时监控', icon: Eye },
-  { path: '/playback', title: '录像回放', icon: Film },
-  { path: '/devices', title: '设备管理', icon: Video },
-  { path: '/channels', title: '通道管理', icon: Monitor },
-  { path: '/ai-config', title: 'AI配置', icon: Brain },
-  { path: '/detection-records', title: '识别记录', icon: ScanSearch },
-  { path: '/alerts', title: '告警中心', icon: Bell },
-  { path: '/alert-rules', title: '告警规则', icon: Shield },
-  { path: '/alert-history', title: '历史告警', icon: History },
-  { path: '/alert-statistics', title: '告警统计', icon: BarChart3 },
-  { path: '/statistics', title: '数据统计', icon: TrendingUp },
-  { path: '/users', title: '用户管理', icon: Users },
-  { path: '/roles', title: '角色管理', icon: ShieldCheck },
-  { path: '/depts', title: '部门管理', icon: Building2 },
-  { path: '/operation-log', title: '操作日志', icon: ScrollText },
-  { path: '/settings', title: '系统设置', icon: Settings },
+const menuGroups = [
+  {
+    label: '',
+    items: [
+      { path: '/dashboard', title: '工作台', icon: LayoutDashboard },
+    ]
+  },
+  {
+    label: '监控',
+    items: [
+      { path: '/monitor', title: '实时监控', icon: Eye },
+      { path: '/playback', title: '录像回放', icon: Film },
+    ]
+  },
+  {
+    label: '设备',
+    items: [
+      { path: '/devices', title: '设备管理', icon: Video },
+      { path: '/channels', title: '通道管理', icon: Monitor },
+    ]
+  },
+  {
+    label: 'AI',
+    items: [
+      { path: '/ai-config', title: 'AI配置', icon: Brain },
+      { path: '/detection-records', title: '识别记录', icon: ScanSearch },
+    ]
+  },
+  {
+    label: '告警',
+    items: [
+      { path: '/alerts', title: '告警中心', icon: Bell },
+      { path: '/alert-rules', title: '告警规则', icon: Shield },
+      { path: '/alert-history', title: '历史告警', icon: History },
+      { path: '/alert-statistics', title: '告警统计', icon: BarChart3 },
+    ]
+  },
+  {
+    label: '统计',
+    items: [
+      { path: '/statistics', title: '数据统计', icon: TrendingUp },
+    ]
+  },
+  {
+    label: '系统',
+    items: [
+      { path: '/users', title: '用户管理', icon: Users },
+      { path: '/roles', title: '角色管理', icon: ShieldCheck },
+      { path: '/depts', title: '部门管理', icon: Building2 },
+      { path: '/operation-log', title: '操作日志', icon: ScrollText },
+      { path: '/settings', title: '系统设置', icon: Settings },
+    ]
+  },
 ]
 
 function toggleSidebar() {

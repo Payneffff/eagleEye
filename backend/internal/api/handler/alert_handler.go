@@ -45,7 +45,11 @@ func (h *AlertHandler) List(c *gin.Context) {
 
 // Get 告警详情
 func (h *AlertHandler) Get(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	alert, err := h.alertService.GetByID(c.Request.Context(), id)
 	if err != nil {
@@ -62,7 +66,11 @@ func (h *AlertHandler) Get(c *gin.Context) {
 
 // Ack 确认告警
 func (h *AlertHandler) Ack(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	if err := h.alertService.Acknowledge(c.Request.Context(), id); err != nil {
 		response.Error(c, errorx.ErrInternal, "确认失败")
@@ -74,7 +82,11 @@ func (h *AlertHandler) Ack(c *gin.Context) {
 
 // Handle 处理告警
 func (h *AlertHandler) Handle(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	var req dto.HandleAlertRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -162,7 +174,11 @@ func (h *AlertHandler) CreateRule(c *gin.Context) {
 
 // UpdateRule 更新规则
 func (h *AlertHandler) UpdateRule(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	var req dto.UpdateAlertRuleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -190,7 +206,11 @@ func (h *AlertHandler) UpdateRule(c *gin.Context) {
 
 // DeleteRule 删除规则
 func (h *AlertHandler) DeleteRule(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	if err := h.alertRuleService.Delete(c.Request.Context(), id); err != nil {
 		response.Error(c, errorx.ErrInternal, "删除失败")
@@ -202,7 +222,11 @@ func (h *AlertHandler) DeleteRule(c *gin.Context) {
 
 // ToggleRuleStatus 切换规则状态
 func (h *AlertHandler) ToggleRuleStatus(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	var req struct {
 		Status int `json:"status" binding:"required"`

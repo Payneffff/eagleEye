@@ -9,24 +9,33 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// PTZHandler 云台控制处理器
 type PTZHandler struct {
 	ptzService service.PTZService
 }
 
-// NewPTZHandler 创建云台处理器
 func NewPTZHandler(ptzService service.PTZService) *PTZHandler {
 	return &PTZHandler{ptzService: ptzService}
 }
 
-// DirectionControl 方向控制
+func parseChannelID(c *gin.Context) (uint64, bool) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的通道ID参数")
+		return 0, false
+	}
+	return id, true
+}
+
 func (h *PTZHandler) DirectionControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
 
 	var req struct {
-	Direction string `json:"direction" binding:"required"`
-	Speed     int    `json:"speed"`
-	Duration  int    `json:"duration"`
+		Direction string `json:"direction" binding:"required"`
+		Speed     int    `json:"speed"`
+		Duration  int    `json:"duration"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, errorx.ErrInvalidParam, "参数错误")
@@ -41,9 +50,11 @@ func (h *PTZHandler) DirectionControl(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// ZoomControl 变焦控制
 func (h *PTZHandler) ZoomControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
 
 	var req struct {
 		Action string `json:"action" binding:"required"`
@@ -62,13 +73,15 @@ func (h *PTZHandler) ZoomControl(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// FocusControl 聚焦控制
 func (h *PTZHandler) FocusControl(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
 
 	var req struct {
 		Action string `json:"action" binding:"required"`
-	Speed  int    `json:"speed"`
+		Speed  int    `json:"speed"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, errorx.ErrInvalidParam, "参数错误")
@@ -83,9 +96,11 @@ func (h *PTZHandler) FocusControl(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// SetPreset 设置预置位
 func (h *PTZHandler) SetPreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
 
 	var req struct {
 		PresetNo   int    `json:"preset_no" binding:"required"`
@@ -104,10 +119,16 @@ func (h *PTZHandler) SetPreset(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// CallPreset 调用预置位
 func (h *PTZHandler) CallPreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
-	presetNo, _ := strconv.Atoi(c.Param("preset_no"))
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
+	presetNo, err := strconv.Atoi(c.Param("preset_no"))
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的预置位编号")
+		return
+	}
 
 	if err := h.ptzService.CallPreset(c.Request.Context(), channelID, presetNo); err != nil {
 		response.Error(c, errorx.ErrInternal, "调用失败")
@@ -117,10 +138,16 @@ func (h *PTZHandler) CallPreset(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// DeletePreset 删除预置位
 func (h *PTZHandler) DeletePreset(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
-	presetNo, _ := strconv.Atoi(c.Param("preset_no"))
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
+	presetNo, err := strconv.Atoi(c.Param("preset_no"))
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的预置位编号")
+		return
+	}
 
 	if err := h.ptzService.DeletePreset(c.Request.Context(), channelID, presetNo); err != nil {
 		response.Error(c, errorx.ErrInternal, "删除失败")
@@ -130,9 +157,11 @@ func (h *PTZHandler) DeletePreset(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// GetPresets 获取预置位列表
 func (h *PTZHandler) GetPresets(c *gin.Context) {
-	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	channelID, ok := parseChannelID(c)
+	if !ok {
+		return
+	}
 
 	presets, err := h.ptzService.GetPresets(c.Request.Context(), channelID)
 	if err != nil {

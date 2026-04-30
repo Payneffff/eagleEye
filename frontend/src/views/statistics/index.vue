@@ -1,143 +1,113 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-900">数据统计</h1>
-      <div class="flex items-center gap-3">
-        <select v-model="timeRange" class="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" @change="loadData">
+      <h1 class="text-lg font-semibold text-slate-900">数据统计</h1>
+      <div class="flex items-center gap-2">
+        <select v-model="timeRange" class="rounded-md border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-primary" @change="loadData">
           <option value="today">今日</option>
           <option value="week">本周</option>
           <option value="month">本月</option>
+          <option value="quarter">本季度</option>
         </select>
-        <button class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors" @click="exportReport">导出报表</button>
       </div>
     </div>
 
-    <div class="grid grid-cols-5 gap-4">
-      <div v-for="card in overviewCards" :key="card.label" class="rounded-xl border bg-white p-4 shadow-sm">
-        <p class="text-sm text-gray-500">{{ card.label }}</p>
-        <p class="mt-1 text-2xl font-bold" :class="card.color">{{ card.value }}</p>
+    <div class="grid grid-cols-4 gap-3">
+      <div v-for="metric in metrics" :key="metric.label" class="rounded-lg border border-slate-200 bg-white p-3">
+        <p class="text-xs text-slate-500">{{ metric.label }}</p>
+        <p class="mt-0.5 text-xl font-semibold" :class="metric.color">{{ metric.value }}</p>
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-6">
-      <div class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-base font-semibold text-gray-900">识别趋势</h2>
-        <div ref="trendChartRef" class="h-64"></div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-medium text-slate-900">设备在线趋势</h2>
+        <div ref="deviceTrendRef" class="h-56"></div>
       </div>
-
-      <div class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-base font-semibold text-gray-900">识别类型分布</h2>
-        <div ref="typeChartRef" class="h-64"></div>
+      <div class="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-medium text-slate-900">告警级别分布</h2>
+        <div ref="alertLevelRef" class="h-56"></div>
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-6">
-      <div class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-base font-semibold text-gray-900">设备在线率</h2>
-        <div class="flex items-center gap-6">
-          <div class="relative h-32 w-32">
-            <svg viewBox="0 0 100 100" class="-rotate-90">
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#f3f4f6" stroke-width="10" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="10"
-                :stroke-dasharray="`${onlineRate * 2.51} ${251 - onlineRate * 2.51}`" stroke-linecap="round" />
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span class="text-2xl font-bold text-gray-900">{{ onlineRate }}%</span>
-              <span class="text-xs text-gray-500">在线率</span>
-            </div>
-          </div>
-          <div class="space-y-3 text-sm">
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-green-500"></span><span class="text-gray-600">在线: {{ onlineDevices }} 台</span></div>
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-red-400"></span><span class="text-gray-600">离线: {{ offlineDevices }} 台</span></div>
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-gray-300"></span><span class="text-gray-600">总计: {{ totalDevices }} 台</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-base font-semibold text-gray-900">检测类型统计</h2>
-        <div class="space-y-3">
-          <div v-for="item in detectTypeStats" :key="item.type">
-            <div class="mb-1 flex items-center justify-between text-sm">
-              <span class="text-gray-700">{{ item.name }}</span>
-              <span class="font-medium text-gray-900">{{ item.count }}</span>
-            </div>
-            <div class="h-2 rounded-full bg-gray-100">
-              <div class="h-2 rounded-full bg-primary transition-all" :style="{ width: (item.count / maxDetectCount * 100) + '%' }"></div>
-            </div>
-          </div>
-          <div v-if="!detectTypeStats.length" class="py-4 text-center text-sm text-gray-400">暂无数据</div>
-        </div>
-      </div>
+    <div class="rounded-lg border border-slate-200 bg-white p-4">
+      <h2 class="mb-3 text-sm font-medium text-slate-900">检测类型统计</h2>
+      <div ref="detectTypeRef" class="h-56"></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { getOverview, getWeeklyTrend, getDetectTypeRank } from '@/api/statistics'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { getOverview, getAlertStatistics } from '@/api/statistics'
 
 const timeRange = ref('week')
-const trendChartRef = ref<HTMLDivElement>()
-const typeChartRef = ref<HTMLDivElement>()
+const deviceTrendRef = ref<HTMLDivElement>()
+const alertLevelRef = ref<HTMLDivElement>()
+const detectTypeRef = ref<HTMLDivElement>()
 
-const overviewCards = ref<{ label: string; value: number; color: string }[]>([])
-const onlineRate = ref(0)
-const onlineDevices = ref(0)
-const offlineDevices = ref(0)
-const totalDevices = ref(0)
-const detectTypeStats = ref<{ type: string; name: string; count: number }[]>([])
+const metrics = ref<{ label: string; value: string | number; color: string }[]>([])
 
-const maxDetectCount = computed(() => Math.max(...detectTypeStats.value.map(d => d.count), 1))
-
-let trendChart: any = null
-let typeChart: any = null
+let deviceChart: any = null
+let alertChart: any = null
+let detectChart: any = null
 
 async function loadData() {
   try {
-    const data = await getOverview() as any
-    overviewCards.value = [
-      { label: '总设备数', value: data?.devices?.total || 0, color: 'text-gray-900' },
-      { label: '在线设备', value: data?.devices?.online || 0, color: 'text-green-600' },
-      { label: '今日识别', value: data?.channels?.total || 0, color: 'text-primary' },
-      { label: '今日告警', value: data?.alerts?.today || 0, color: 'text-danger' },
-      { label: '告警处理率', value: data?.alerts?.pending || 0, color: 'text-success' },
+    const [overview, alertStats] = await Promise.all([
+      getOverview(),
+      getAlertStatistics({ start_date: timeRange.value }),
+    ]) as any[]
+
+    metrics.value = [
+      { label: '设备总数', value: overview?.total_devices || 0, color: 'text-slate-900' },
+      { label: '在线设备', value: overview?.online_devices || 0, color: 'text-emerald-700' },
+      { label: '今日告警', value: overview?.today_alerts || 0, color: 'text-amber-700' },
+      { label: '今日识别', value: overview?.today_detections || 0, color: 'text-primary' },
     ]
-    onlineDevices.value = data?.devices?.online || 0
-    offlineDevices.value = (data?.devices?.total || 0) - (data?.devices?.online || 0)
-    totalDevices.value = data?.devices?.total || 0
-    onlineRate.value = totalDevices.value ? Math.round(onlineDevices.value / totalDevices.value * 100) : 0
-    detectTypeStats.value = data?.detect_types || []
+
+    initCharts(overview, alertStats)
   } catch {}
 }
 
-async function initCharts() {
+async function initCharts(overview: any, alertStats: any) {
   try {
     const echarts = await import('echarts')
-    if (trendChartRef.value) {
-      trendChart = echarts.init(trendChartRef.value)
-      const trendData = await getWeeklyTrend({ start_date: timeRange.value }) as any
-      trendChart.setOption({
+    if (deviceTrendRef.value) {
+      if (deviceChart) deviceChart.dispose()
+      deviceChart = echarts.init(deviceTrendRef.value)
+      deviceChart.setOption({
         tooltip: { trigger: 'axis' },
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-        xAxis: { type: 'category', data: trendData?.dates || [] },
-        yAxis: { type: 'value' },
-        series: [{ type: 'bar', data: trendData?.counts || [], itemStyle: { color: '#667eea', borderRadius: [4, 4, 0, 0] } }]
+        xAxis: { type: 'category', data: overview?.dates || [], axisLine: { lineStyle: { color: '#e2e8f0' } }, axisLabel: { color: '#94a3b8', fontSize: 11 } },
+        yAxis: { type: 'value', axisLine: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8', fontSize: 11 } },
+        series: [{ type: 'line', data: overview?.online_trend || [], smooth: true, areaStyle: { opacity: 0.08 }, itemStyle: { color: '#2563eb' }, lineStyle: { width: 2 } }]
       })
     }
-    if (typeChartRef.value) {
-      typeChart = echarts.init(typeChartRef.value)
-      const typeData = await getDetectTypeRank() as any
-      typeChart.setOption({
+    if (alertLevelRef.value) {
+      if (alertChart) alertChart.dispose()
+      alertChart = echarts.init(alertLevelRef.value)
+      alertChart.setOption({
         tooltip: { trigger: 'item' },
-        series: [{ type: 'pie', radius: ['40%', '70%'], data: typeData?.items || [] }]
+        series: [{ type: 'pie', radius: ['40%', '70%'], data: alertStats?.level_items || [], itemStyle: { borderColor: '#fff', borderWidth: 2 } }]
+      })
+    }
+    if (detectTypeRef.value) {
+      if (detectChart) detectChart.dispose()
+      detectChart = echarts.init(detectTypeRef.value)
+      detectChart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: (overview?.detect_types || []).map((t: any) => t.name || t.label), axisLine: { lineStyle: { color: '#e2e8f0' } }, axisLabel: { color: '#94a3b8', fontSize: 11 } },
+        yAxis: { type: 'value', axisLine: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8', fontSize: 11 } },
+        series: [{ type: 'bar', data: (overview?.detect_types || []).map((t: any) => t.count || t.today_count || 0), itemStyle: { color: '#2563eb', borderRadius: [3, 3, 0, 0] }, barWidth: '40%' }]
       })
     }
   } catch {}
 }
 
-function exportReport() {}
-function handleResize() { trendChart?.resize(); typeChart?.resize() }
+function handleResize() { deviceChart?.resize(); alertChart?.resize(); detectChart?.resize() }
 
-onMounted(() => { loadData(); initCharts(); window.addEventListener('resize', handleResize) })
-onUnmounted(() => { trendChart?.dispose(); typeChart?.dispose(); window.removeEventListener('resize', handleResize) })
+onMounted(() => { loadData(); window.addEventListener('resize', handleResize) })
+onUnmounted(() => { deviceChart?.dispose(); alertChart?.dispose(); detectChart?.dispose(); window.removeEventListener('resize', handleResize) })
+</script>

@@ -1,33 +1,33 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-900">录像回放</h1>
+      <h1 class="text-lg font-semibold text-slate-900">录像回放</h1>
     </div>
 
     <div class="flex gap-4">
-      <div class="w-56 shrink-0 rounded-xl border bg-white p-4 shadow-sm">
-        <h3 class="mb-3 text-sm font-semibold text-gray-900">通道选择</h3>
-        <div class="space-y-1">
+      <div class="w-52 shrink-0 rounded-lg border border-slate-200 bg-white p-3">
+        <h3 class="mb-2 text-xs font-medium text-slate-500">通道选择</h3>
+        <div class="space-y-0.5">
           <div
             v-for="ch in channels"
             :key="ch.id"
-            :class="['flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors', selectedChannelId === ch.id ? 'bg-primary/10 text-primary' : 'text-gray-700 hover:bg-gray-50']"
+            :class="['flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm', selectedChannelId === ch.id ? 'bg-primary/5 text-primary' : 'text-slate-700 hover:bg-slate-50']"
             @click="selectChannel(ch)"
           >
-            <span :class="['h-2 w-2 rounded-full', ch.online_status === 1 ? 'bg-green-500' : 'bg-red-400']"></span>
-            <span class="truncate">{{ ch.channel_name }}</span>
+            <span :class="['h-1.5 w-1.5 rounded-full', ch.online_status === 1 ? 'bg-emerald-500' : 'bg-slate-300']"></span>
+            <span class="truncate text-xs">{{ ch.channel_name }}</span>
           </div>
-          <div v-if="!channels.length" class="py-4 text-center text-xs text-gray-400">暂无通道</div>
+          <div v-if="!channels.length" class="py-4 text-center text-xs text-slate-400">暂无通道</div>
         </div>
 
-        <div class="mt-4 border-t pt-4">
-          <label class="mb-2 block text-sm font-medium text-gray-700">日期选择</label>
-          <input v-model="selectedDate" type="date" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary" @change="searchRecordings" />
+        <div class="mt-3 border-t border-slate-100 pt-3">
+          <label class="mb-1.5 block text-[11px] font-medium text-slate-500">日期选择</label>
+          <input v-model="selectedDate" type="date" class="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary" @change="searchRecordings" />
         </div>
       </div>
 
-      <div class="flex-1 space-y-4">
-        <div class="relative overflow-hidden rounded-xl bg-gray-900">
+      <div class="flex-1 space-y-3">
+        <div class="relative overflow-hidden rounded-md bg-slate-900">
           <VideoPlayer
             v-if="selectedChannelId"
             :channel-id="selectedChannelId"
@@ -35,33 +35,33 @@
             :auto-play="false"
             @snapshot="handleSnapshot"
           />
-          <div v-else class="flex aspect-video items-center justify-center text-gray-600">
+          <div v-else class="flex aspect-video items-center justify-center text-slate-600">
             <div class="text-center">
-              <Film class="mx-auto h-12 w-12 opacity-20" />
-              <p class="mt-2 text-sm text-gray-500">请选择通道开始回放</p>
+              <Film class="mx-auto h-10 w-10 opacity-20" />
+              <p class="mt-1.5 text-xs text-slate-500">请选择通道开始回放</p>
             </div>
           </div>
         </div>
 
-        <div class="rounded-xl border bg-white p-4 shadow-sm">
-          <h3 class="mb-3 text-sm font-semibold text-gray-900">录像列表</h3>
-          <div class="space-y-2">
+        <div class="rounded-lg border border-slate-200 bg-white p-3">
+          <h3 class="mb-2 text-xs font-medium text-slate-900">录像列表</h3>
+          <div class="space-y-1.5">
             <div
               v-for="rec in recordings"
               :key="rec.id"
-              class="flex items-center justify-between rounded-lg border px-4 py-3 transition-colors hover:bg-gray-50 cursor-pointer"
+              class="flex items-center justify-between rounded-md border border-slate-100 px-3 py-2 hover:bg-slate-50 cursor-pointer"
               @click="playRecording(rec)"
             >
               <div>
-                <p class="text-sm font-medium text-gray-900">{{ rec.start_time }} - {{ rec.end_time }}</p>
-                <p class="text-xs text-gray-500">{{ rec.file_size }}</p>
+                <p class="text-xs font-medium text-slate-900">{{ rec.start_time }} - {{ rec.end_time }}</p>
+                <p class="text-[11px] text-slate-400">{{ rec.file_size }}</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button class="rounded-md bg-primary/10 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/20" @click.stop="playRecording(rec)">播放</button>
-                <button class="rounded-md bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200" @click.stop="downloadRecording(rec)">下载</button>
+              <div class="flex items-center gap-1.5">
+                <button class="rounded-md bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10" @click.stop="playRecording(rec)">播放</button>
+                <button class="rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-slate-100" @click.stop="downloadRecording(rec)">下载</button>
               </div>
             </div>
-            <div v-if="!recordings.length" class="py-6 text-center text-sm text-gray-400">暂无录像数据</div>
+            <div v-if="!recordings.length" class="py-6 text-center text-xs text-slate-400">暂无录像数据</div>
           </div>
         </div>
       </div>
@@ -115,3 +115,4 @@ function handleSnapshot(dataUrl: string) {
 }
 
 onMounted(loadChannels)
+</script>

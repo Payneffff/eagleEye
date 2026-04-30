@@ -66,7 +66,7 @@ func (d *deviceDAO) List(ctx context.Context, page, pageSize int, keyword, proto
 	db := d.db.WithContext(ctx).Model(&entity.Device{})
 
 	if keyword != "" {
-		db = db.Where("device_name LIKE ? OR device_code LIKE ? OR ip_addr LIKE ?", "%"+keyword+"%", "%"+keyword+"%", "%"+keyword+"%")
+		db = db.Where("device_name LIKE ? OR device_code LIKE ? OR ip_address LIKE ?", "%"+keyword+"%", "%"+keyword+"%", "%"+keyword+"%")
 	}
 	if protocol != "" {
 		db = db.Where("protocol = ?", protocol)

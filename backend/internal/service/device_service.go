@@ -90,21 +90,37 @@ func (s *deviceService) Create(ctx context.Context, req *dto.CreateDeviceRequest
 		Status:       1,
 	}
 
-	if err := s.daoProvider.DeviceDAO().Create(ctx, device); err != nil {
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if err := tx.Create(device).Error; err != nil {
+		tx.Rollback()
 		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	for i := 1; i <= device.ChannelCount; i++ {
 		channel := &entity.Channel{
-			DeviceID:    device.ID,
-			ChannelNo:   i,
-			ChannelName: fmt.Sprintf("通道%d", i),
+			DeviceID:     device.ID,
+			ChannelNo:    i,
+			ChannelName:  fmt.Sprintf("通道%d", i),
 			OnlineStatus: 0,
 			AIEnabled:    0,
 			PTZEnabled:   device.PTZEnabled,
 			Status:       1,
 		}
-		s.daoProvider.ChannelDAO().Create(ctx, channel)
+		if err := tx.Create(channel).Error; err != nil {
+			tx.Rollback()
+			return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
+		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return nil, errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
 
 	return deviceToResponse(device), nil
@@ -150,15 +166,24 @@ func (s *deviceService) Delete(ctx context.Context, id uint64) error {
 		return errorx.New(errorx.ErrDeviceNotFound)
 	}
 
-	channels, _ := s.daoProvider.ChannelDAO().ListByDeviceID(ctx, id)
-	for _, ch := range channels {
-		s.daoProvider.ChannelDAO().Delete(ctx, ch.ID)
-	}
+	db := s.daoProvider.DB()
+	tx := db.WithContext(ctx).Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
 
-	if err := s.daoProvider.DeviceDAO().Delete(ctx, id); err != nil {
+	if err := tx.Where("device_id = ?", id).Delete(&entity.Channel{}).Error; err != nil {
+		tx.Rollback()
 		return errorx.Wrap(errorx.ErrDatabaseError, err)
 	}
-	return nil
+	if err := tx.Delete(device).Error; err != nil {
+		tx.Rollback()
+		return errorx.Wrap(errorx.ErrDatabaseError, err)
+	}
+
+	return tx.Commit().Error
 }
 
 func (s *deviceService) GetByID(ctx context.Context, id uint64) (*dto.DeviceResponse, error) {
@@ -201,7 +226,7 @@ func (s *deviceService) RefreshStatus(ctx context.Context, id uint64) (*dto.Devi
 	}
 
 	newStatus := 0
-	if device.Protocol == "rtsp" || device.Protocol == "onvif" || device.Protocol == "hikvision" || device.Protocol == "dahua" {
+	if device.StreamURL != "" || device.Protocol == "rtsp" || device.Protocol == "onvif" || device.Protocol == "hikvision" || device.Protocol == "dahua" || device.Protocol == "gb28181" {
 		newStatus = 1
 	}
 

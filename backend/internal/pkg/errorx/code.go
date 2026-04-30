@@ -1,59 +1,56 @@
 package errorx
 
-// 错误码规范: 6位数字
-// 第1位: 服务标识 (1-通用, 2-用户, 3-设备, 4-AI, 5-告警, 9-系统)
-// 第2-3位: 模块标识
-// 第4-6位: 具体错误
-
 const (
-	// 通用错误 (100xxx)
-	ErrSuccess       = 200
-	ErrInternal      = 100001 // 内部错误
-	ErrInvalidParam  = 100002 // 参数错误
-	ErrUnauthorized  = 100003 // 未授权
-	ErrForbidden     = 100004 // 禁止访问
-	ErrNotFound      = 100005 // 资源不存在
-	ErrAlreadyExists = 100006 // 资源已存在
-	ErrTooManyRequests = 100007 // 请求过于频繁
+	ErrSuccess         = 200
+	ErrInternal        = 100001
+	ErrInvalidParam    = 100002
+	ErrUnauthorized    = 100003
+	ErrForbidden       = 100004
+	ErrNotFound        = 100005
+	ErrAlreadyExists   = 100006
+	ErrTooManyRequests = 100007
 
-	// 用户模块错误 (200xxx)
-	ErrUserNotFound     = 200001 // 用户不存在
-	ErrPasswordWrong    = 200002 // 密码错误
-	ErrUserDisabled     = 200003 // 用户已禁用
-	ErrTokenExpired     = 200004 // Token过期
-	ErrTokenInvalid     = 200005 // Token无效
-	ErrPermissionDenied = 200006 // 权限不足
-	ErrOldPasswordWrong = 200007 // 原密码错误
-	ErrPasswordNotMatch = 200008 // 密码不匹配
+	ErrUserNotFound     = 200001
+	ErrPasswordWrong    = 200002
+	ErrUserDisabled     = 200003
+	ErrTokenExpired     = 200004
+	ErrTokenInvalid     = 200005
+	ErrPermissionDenied = 200006
+	ErrOldPasswordWrong = 200007
+	ErrPasswordNotMatch = 200008
+	ErrDeptHasChildren  = 200100
+	ErrDeptNotFound     = 200101
 
-	// 设备模块错误 (300xxx)
-	ErrDeviceNotFound   = 300001 // 设备不存在
-	ErrDeviceOffline    = 300002 // 设备离线
-	ErrChannelNotFound  = 300003 // 通道不存在
-	ErrPtzFailed        = 300004 // 云台控制失败
-	ErrStreamFailed     = 300005 // 视频流获取失败
-	ErrVoiceTalkFailed  = 300006 // 语音对讲失败
-	ErrPresetFailed     = 300007 // 预置位操作失败
+	ErrDeviceNotFound  = 300001
+	ErrDeviceOffline   = 300002
+	ErrChannelNotFound = 300003
+	ErrPtzFailed       = 300004
+	ErrStreamFailed    = 300005
+	ErrVoiceTalkFailed = 300006
+	ErrPresetFailed    = 300007
+	ErrPtzNotSupported = 300008
 
-	// AI模块错误 (400xxx)
-	ErrAIConfigNotFound = 400001 // AI配置不存在
-	ErrAIInference      = 400002 // AI推理失败
-	ErrModelNotLoaded   = 400003 // 模型未加载
-	ErrROIInvalid       = 400004 // ROI配置无效
+	ErrAIConfigNotFound    = 400001
+	ErrAIInference         = 400002
+	ErrModelNotLoaded      = 400003
+	ErrROIInvalid          = 400004
+	ErrDetectTypeBuiltin   = 400100
+	ErrDetectTypeNotFound  = 400101
+	ErrModelBuiltin        = 400200
+	ErrModelNotFound       = 400201
+	ErrOpenAPIKeyInvalid   = 400300
 
-	// 告警模块错误 (500xxx)
-	ErrAlertRuleNotFound = 500001 // 告警规则不存在
-	ErrAlertNotFound     = 500002 // 告警记录不存在
-	ErrAlertRuleInvalid  = 500003 // 告警规则无效
+	ErrAlertRuleNotFound = 500001
+	ErrAlertNotFound     = 500002
+	ErrAlertRuleInvalid  = 500003
+	ErrAlertAlreadyDone  = 500100
 
-	// 系统模块错误 (900xxx)
-	ErrDatabaseError    = 900001 // 数据库错误
-	ErrRedisError       = 900002 // Redis错误
-	ErrInfluxDBError    = 900003 // InfluxDB错误
-	ErrMinIOError       = 900004 // MinIO错误
+	ErrDatabaseError = 900001
+	ErrRedisError    = 900002
+	ErrInfluxDBError = 900003
+	ErrMinIOError    = 900004
 )
 
-// 错误信息映射
 var errorMessages = map[int]string{
 	ErrInternal:        "服务器内部错误",
 	ErrInvalidParam:    "请求参数错误",
@@ -71,6 +68,8 @@ var errorMessages = map[int]string{
 	ErrPermissionDenied: "权限不足",
 	ErrOldPasswordWrong: "原密码错误",
 	ErrPasswordNotMatch: "两次输入的密码不一致",
+	ErrDeptHasChildren:  "存在子部门，无法删除",
+	ErrDeptNotFound:     "部门不存在",
 
 	ErrDeviceNotFound:  "设备不存在",
 	ErrDeviceOffline:   "设备离线",
@@ -79,15 +78,22 @@ var errorMessages = map[int]string{
 	ErrStreamFailed:    "视频流获取失败",
 	ErrVoiceTalkFailed: "语音对讲失败",
 	ErrPresetFailed:    "预置位操作失败",
+	ErrPtzNotSupported: "该通道不支持云台控制",
 
-	ErrAIConfigNotFound: "AI配置不存在",
-	ErrAIInference:      "AI推理失败",
-	ErrModelNotLoaded:   "AI模型未加载",
-	ErrROIInvalid:       "ROI配置无效",
+	ErrAIConfigNotFound:   "AI配置不存在",
+	ErrAIInference:        "AI推理失败",
+	ErrModelNotLoaded:     "AI模型未加载",
+	ErrROIInvalid:         "ROI配置无效",
+	ErrDetectTypeBuiltin:  "内置检测类型不可操作",
+	ErrDetectTypeNotFound: "检测类型不存在",
+	ErrModelBuiltin:       "默认模型不可删除",
+	ErrModelNotFound:      "模型不存在",
+	ErrOpenAPIKeyInvalid:  "API密钥无效",
 
 	ErrAlertRuleNotFound: "告警规则不存在",
 	ErrAlertNotFound:     "告警记录不存在",
 	ErrAlertRuleInvalid:  "告警规则无效",
+	ErrAlertAlreadyDone:  "告警已确认或处理",
 
 	ErrDatabaseError: "数据库操作失败",
 	ErrRedisError:    "缓存操作失败",
@@ -95,7 +101,6 @@ var errorMessages = map[int]string{
 	ErrMinIOError:    "对象存储操作失败",
 }
 
-// GetErrorMessage 获取错误信息
 func GetErrorMessage(code int) string {
 	if msg, ok := errorMessages[code]; ok {
 		return msg

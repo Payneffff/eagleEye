@@ -32,7 +32,11 @@ func (h *DeptHandler) GetTree(c *gin.Context) {
 
 // Get 获取部门详情
 func (h *DeptHandler) Get(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 	dept, err := h.deptService.GetByID(c.Request.Context(), id)
 	if err != nil {
 		response.Error(c, errorx.ErrInternal, "获取部门详情失败")
@@ -43,7 +47,11 @@ func (h *DeptHandler) Get(c *gin.Context) {
 
 // GetMembers 获取部门成员
 func (h *DeptHandler) GetMembers(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 	members, err := h.deptService.GetMembers(c.Request.Context(), id)
 	if err != nil {
 		response.Error(c, errorx.ErrInternal, "获取部门成员失败")
@@ -70,7 +78,11 @@ func (h *DeptHandler) Create(c *gin.Context) {
 
 // Update 更新部门
 func (h *DeptHandler) Update(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 
 	var req dto.UpdateDeptRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -88,7 +100,11 @@ func (h *DeptHandler) Update(c *gin.Context) {
 
 // Delete 删除部门
 func (h *DeptHandler) Delete(c *gin.Context) {
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, errorx.ErrInvalidParam, "无效的ID参数")
+		return
+	}
 	if err := h.deptService.Delete(c.Request.Context(), id); err != nil {
 		response.Error(c, errorx.ErrInternal, "删除部门失败")
 		return

@@ -4,6 +4,9 @@ import (
 	"eagleeye/internal/api/handler"
 	"eagleeye/internal/api/middleware"
 	"eagleeye/internal/service"
+	"net/http"
+	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -69,6 +72,7 @@ func (r *Router) Register(e *gin.Engine) {
 	e.Use(middleware.RequestID())
 	e.Use(middleware.PerformanceMonitor())
 	e.Use(middleware.ErrorHandler())
+	e.Use(corsMiddleware())
 
 	e.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
@@ -76,20 +80,21 @@ func (r *Router) Register(e *gin.Engine) {
 
 	api := e.Group("/api/v1")
 	{
-		// 认证接口 (公开)
 		auth := api.Group("/auth")
 		{
 			auth.POST("/login", r.authHandler.Login)
-			auth.POST("/logout", r.authHandler.Logout)
-			auth.GET("/me", r.authHandler.GetCurrentUser)
-			auth.PUT("/password", r.authHandler.UpdatePassword)
-			auth.POST("/refresh", r.authHandler.RefreshToken)
 		}
 
-		// 需要认证的路由
 		authorized := api.Group("")
 		authorized.Use(middleware.JWTAuth(r.jwtSecret))
 		{
+			authProtected := authorized.Group("/auth")
+			{
+				authProtected.POST("/logout", r.authHandler.Logout)
+				authProtected.GET("/me", r.authHandler.GetCurrentUser)
+				authProtected.PUT("/password", r.authHandler.UpdatePassword)
+				authProtected.POST("/refresh", r.authHandler.RefreshToken)
+			}
 			// 用户管理
 			users := authorized.Group("/users")
 			{
@@ -223,9 +228,9 @@ func (r *Router) Register(e *gin.Engine) {
 		open := api.Group("/open")
 		{
 			open.POST("/auth/token", r.openapiHandler.GetToken)
-			open.GET("/devices", r.openapiHandler.ListDevices)
-			open.GET("/alerts", r.openapiHandler.ListAlerts)
-			open.POST("/alerts/:id/ack", r.openapiHandler.AckAlert)
+			open.GET("/devices", handler.OpenAPIAuth(), r.openapiHandler.ListDevices)
+			open.GET("/alerts", handler.OpenAPIAuth(), r.openapiHandler.ListAlerts)
+			open.POST("/alerts/:id/ack", handler.OpenAPIAuth(), r.openapiHandler.AckAlert)
 		}
 	}
 
@@ -252,4 +257,43 @@ func NewRouterWithService(svcProvider service.ServiceProvider, jwtSecret string)
 		handler.NewOpenAPIHandler(svcProvider.DeviceService(), svcProvider.AlertService()),
 		jwtSecret,
 	)
+}
+
+func corsMiddleware() gin.HandlerFunc {
+	allowedOrigins := os.Getenv("CORS_ORIGINS")
+	origins := []string{}
+	if allowedOrigins != "" {
+		origins = strings.Split(allowedOrigins, ",")
+	}
+
+	return func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		allowed := false
+
+		if len(origins) == 0 {
+			allowed = true
+		} else {
+			for _, o := range origins {
+				if strings.TrimSpace(o) == origin {
+					allowed = true
+					break
+				}
+			}
+		}
+
+		if allowed && origin != "" {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
+		}
+		c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,OPTIONS")
+		c.Header("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Request-ID")
+		c.Header("Access-Control-Max-Age", "86400")
+
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+
+		c.Next()
+	}
 }

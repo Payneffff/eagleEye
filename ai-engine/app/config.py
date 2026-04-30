@@ -128,15 +128,8 @@ class AppConfig:
         )
 
     def to_dict(self) -> Dict[str, Any]:
-        """转换为字典（用于API返回）"""
         import dataclasses
-        result = {}
-        for k, v in dataclasses.asdict(self).items():
-            if isinstance(v, dataclasses.dataclass):
-                result[k] = dataclasses.asdict(v)
-            else:
-                result[k] = v
-        return result
+        return dataclasses.asdict(self)
 
 
 def get_config() -> AppConfig:

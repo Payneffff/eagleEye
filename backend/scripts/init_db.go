@@ -9,6 +9,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"go.uber.org/zap"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func main() {
@@ -57,9 +58,14 @@ func seedData(db *postgres.DB) error {
 		return fmt.Errorf("failed to create dept: %w", err)
 	}
 
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+
 	admin := &entity.User{
 		Username: "admin",
-		Password: "e10adc3949ba59abbe56e057f20f883e",
+		Password: string(hashedPassword),
 		Nickname: "管理员",
 		Email:    "admin@eagleeye.com",
 		Phone:    "13800138000",

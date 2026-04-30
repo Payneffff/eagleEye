@@ -1,33 +1,55 @@
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-900 via-primary-dark/20 to-secondary/20">
-    <div class="w-full max-w-md">
-      <div class="mb-8 text-center">
-        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
-          <Eye class="h-8 w-8 text-white" />
+  <div class="flex min-h-screen bg-slate-50">
+    <div class="hidden lg:flex lg:w-[480px] xl:w-[560px] flex-col justify-between bg-slate-800 p-10">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
+            <Eye class="h-4 w-4 text-white" />
+          </div>
+          <span class="text-sm font-semibold text-white">{{ SYSTEM_NAME }}</span>
         </div>
-        <h1 class="text-3xl font-bold text-white">{{ SYSTEM_NAME }}</h1>
-        <p class="mt-2 text-sm text-white/60">{{ SYSTEM_SUBTITLE }}</p>
       </div>
+      <div>
+        <h2 class="text-2xl font-semibold text-white">{{ SYSTEM_SUBTITLE }}</h2>
+        <p class="mt-3 text-sm leading-relaxed text-slate-400">
+          基于 AI 视觉识别技术，提供人员入侵、安全帽检测、烟火识别等多场景智能监控能力，助力企业安全生产管理。
+        </p>
+      </div>
+      <p class="text-xs text-slate-500">&copy; {{ new Date().getFullYear() }} EagleEye</p>
+    </div>
 
-      <div class="rounded-2xl bg-white/10 p-8 backdrop-blur-xl border border-white/10 shadow-2xl">
-        <form @submit.prevent="handleLogin" class="space-y-5">
+    <div class="flex flex-1 items-center justify-center px-6">
+      <div class="w-full max-w-sm">
+        <div class="mb-8 lg:hidden">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
+              <Eye class="h-4 w-4 text-white" />
+            </div>
+            <span class="text-sm font-semibold text-slate-800">{{ SYSTEM_NAME }}</span>
+          </div>
+        </div>
+
+        <h1 class="text-xl font-semibold text-slate-900">登录</h1>
+        <p class="mt-1 text-sm text-slate-500">请输入账号密码登录系统</p>
+
+        <form @submit.prevent="handleLogin" class="mt-6 space-y-4">
           <div>
-            <label class="mb-2 block text-sm font-medium text-white/80">用户名</label>
+            <label class="mb-1.5 block text-sm font-medium text-slate-700">用户名</label>
             <input
               v-model="form.username"
               type="text"
               placeholder="请输入用户名"
-              class="w-full rounded-lg border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-white/40 outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
+              class="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20"
             />
           </div>
 
           <div>
-            <label class="mb-2 block text-sm font-medium text-white/80">密码</label>
+            <label class="mb-1.5 block text-sm font-medium text-slate-700">密码</label>
             <input
               v-model="form.password"
               type="password"
               placeholder="请输入密码"
-              class="w-full rounded-lg border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-white/40 outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
+              class="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20"
               @keyup.enter="handleLogin"
             />
           </div>
@@ -35,11 +57,15 @@
           <button
             type="submit"
             :disabled="loading"
-            class="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary px-4 py-3 text-base font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/40 disabled:opacity-50"
+            class="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
           >
-            <Loader2 v-if="loading" class="h-5 w-5 animate-spin" />
+            <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
             {{ loading ? '登录中...' : '登 录' }}
           </button>
+
+          <div v-if="errorMsg" class="rounded-md bg-red-50 px-3 py-2 text-center text-sm text-red-700">
+            {{ errorMsg }}
+          </div>
         </form>
       </div>
     </div>
@@ -85,3 +111,4 @@ async function handleLogin() {
     loading.value = false
   }
 }
+</script>
