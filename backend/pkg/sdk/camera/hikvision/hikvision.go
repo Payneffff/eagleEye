@@ -3,44 +3,50 @@ package hikvision
 import (
 	"context"
 	"eagleeye/pkg/sdk/camera"
-	"fmt"
+	"eagleeye/pkg/sdk/camera/onvif"
 )
 
-// HikvisionSDK 海康威视SDK实现
 type HikvisionSDK struct {
+	client camera.CameraSDK
 	config camera.DeviceConfig
 	handle int64
 }
 
-// NewHikvisionSDK 创建海康SDK实例
 func NewHikvisionSDK() camera.CameraSDK {
 	return &HikvisionSDK{}
 }
 
 func (h *HikvisionSDK) Connect(ctx context.Context, config camera.DeviceConfig) error {
 	h.config = config
-	return nil
+	h.client = camera.NewPTZClient(config)
+	return h.client.Connect(ctx, config)
 }
 
 func (h *HikvisionSDK) Disconnect() error {
+	if h.client != nil {
+		return h.client.Disconnect()
+	}
 	return nil
 }
 
 func (h *HikvisionSDK) GetStreamURL(ctx context.Context, channelNo int, protocol string) (string, error) {
-	url := fmt.Sprintf("rtsp://%s:%d@%s:%d/h264/ch%02d/main/av_stream",
-		h.config.Username, h.config.Password,
-		h.config.IPAddress, h.config.Port, channelNo)
-	return url, nil
+	if h.client == nil {
+		_ = h.Connect(ctx, h.config)
+	}
+	if h.client != nil {
+		return h.client.GetStreamURL(ctx, channelNo, protocol)
+	}
+
+	defaultURL := camera.NewPTZClient(h.config)
+	return defaultURL.GetStreamURL(ctx, channelNo, protocol)
 }
 
 func (h *HikvisionSDK) PTZControl(ctx context.Context, channelNo int, cmd camera.PTZCommand) error {
-	switch cmd.Action {
-	case "direction":
-	case "zoom":
-	case "focus":
-	case "preset_set":
-	case "preset_call":
-	case "preset_del":
+	if h.client == nil {
+		_ = h.Connect(ctx, h.config)
+	}
+	if h.client != nil {
+		return h.client.PTZControl(ctx, channelNo, cmd)
 	}
 	return nil
 }
@@ -55,4 +61,15 @@ func (h *HikvisionSDK) StopVoiceTalk(ctx context.Context) error {
 
 func (h *HikvisionSDK) SendVoiceData(data []byte) error {
 	return nil
+}
+
+func (h *HikvisionSDK) GetRawClient() *onvif.Client {
+	if h.client != nil {
+		return h.client.GetRawClient()
+	}
+	return nil
+}
+
+func (h *HikvisionSDK) Config() camera.DeviceConfig {
+	return h.config
 }

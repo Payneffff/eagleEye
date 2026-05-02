@@ -1,0 +1,35 @@
+{
+  "name": "@eagleeye/player",
+  "version": "1.0.0",
+  "description": "EagleEye 可复用视频监控播放器组件 - 支持多协议、PTZ控制、截图录像",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./styles": "./dist/styles.css"
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "vue-tsc -p tsconfig.build.json && vite build",
+    "dev": "vite build --watch"
+  },
+  "peerDependencies": {
+    "vue": "^3.4.0",
+    "lucide-vue-next": "^1.0.0"
+  },
+  "optionalDependencies": {
+    "hls.js": "^1.0.0",
+    "flv.js": "^1.0.0"
+  },
+  "keywords": [
+    "video-surveillance", "camera", "player", "rtsp",
+    "webrtc", "hls", "flv", "ptz", "onvif",
+    "vue3", "component", "eagleeye"
+  ],
+  "license": "MIT"
+}

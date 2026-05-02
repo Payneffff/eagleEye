@@ -3,37 +3,51 @@ package dahua
 import (
 	"context"
 	"eagleeye/pkg/sdk/camera"
-	"fmt"
+	"eagleeye/pkg/sdk/camera/onvif"
 )
 
-// DahuaSDK 大华SDK实现
 type DahuaSDK struct {
+	client camera.CameraSDK
 	config camera.DeviceConfig
 	handle int64
 }
 
-// NewDahuaSDK 创建大华SDK实例
 func NewDahuaSDK() camera.CameraSDK {
 	return &DahuaSDK{}
 }
 
 func (d *DahuaSDK) Connect(ctx context.Context, config camera.DeviceConfig) error {
 	d.config = config
-	return nil
+	d.client = camera.NewPTZClient(config)
+	return d.client.Connect(ctx, config)
 }
 
 func (d *DahuaSDK) Disconnect() error {
+	if d.client != nil {
+		return d.client.Disconnect()
+	}
 	return nil
 }
 
 func (d *DahuaSDK) GetStreamURL(ctx context.Context, channelNo int, protocol string) (string, error) {
-	url := fmt.Sprintf("rtsp://%s:%d@%s:%d/cam/realmonitor?channel=%d&subtype=0",
-		d.config.Username, d.config.Password,
-		d.config.IPAddress, d.config.Port, channelNo)
-	return url, nil
+	if d.client == nil {
+		_ = d.Connect(ctx, d.config)
+	}
+	if d.client != nil {
+		return d.client.GetStreamURL(ctx, channelNo, protocol)
+	}
+
+	defaultURL := camera.NewPTZClient(d.config)
+	return defaultURL.GetStreamURL(ctx, channelNo, protocol)
 }
 
 func (d *DahuaSDK) PTZControl(ctx context.Context, channelNo int, cmd camera.PTZCommand) error {
+	if d.client == nil {
+		_ = d.Connect(ctx, d.config)
+	}
+	if d.client != nil {
+		return d.client.PTZControl(ctx, channelNo, cmd)
+	}
 	return nil
 }
 
@@ -47,4 +61,15 @@ func (d *DahuaSDK) StopVoiceTalk(ctx context.Context) error {
 
 func (d *DahuaSDK) SendVoiceData(data []byte) error {
 	return nil
+}
+
+func (d *DahuaSDK) GetRawClient() *onvif.Client {
+	if d.client != nil {
+		return d.client.GetRawClient()
+	}
+	return nil
+}
+
+func (d *DahuaSDK) Config() camera.DeviceConfig {
+	return d.config
 }

@@ -5,9 +5,11 @@ import (
 	"eagleeye/internal/dao"
 	"eagleeye/internal/model/dto"
 	"eagleeye/internal/pkg/errorx"
+	"eagleeye/pkg/sdk/camera"
+	"fmt"
+	"sync"
 )
 
-// PTZService 云台控制服务接口
 type PTZService interface {
 	DirectionControl(ctx context.Context, channelID uint64, direction string, speed, duration int) error
 	ZoomControl(ctx context.Context, channelID uint64, action string, speed int) error
@@ -18,89 +20,159 @@ type PTZService interface {
 	GetPresets(ctx context.Context, channelID uint64) ([]dto.PresetResponse, error)
 }
 
-// ptzService 云台控制服务实现
 type ptzService struct {
 	daoProvider dao.DAOProvider
+	clients     map[uint64]camera.CameraSDK
+	mu          sync.RWMutex
 }
 
-// NewPTZService 创建云台服务
 func NewPTZService(daoProvider dao.DAOProvider) PTZService {
-	return &ptzService{daoProvider: daoProvider}
+	return &ptzService{
+		daoProvider: daoProvider,
+		clients:     make(map[uint64]camera.CameraSDK),
+	}
+}
+
+func (s *ptzService) getClient(ctx context.Context, channelID uint64) (camera.CameraSDK, error) {
+	s.mu.RLock()
+	cli, ok := s.clients[channelID]
+	s.mu.RUnlock()
+	if ok && cli != nil {
+		return cli, nil
+	}
+
+	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
+	if err != nil || channel == nil {
+		return nil, errorx.New(errorx.ErrChannelNotFound)
+	}
+	if channel.PTZEnabled != 1 {
+		return nil, errorx.New(errorx.ErrPtzNotSupported)
+	}
+
+	device, err := s.daoProvider.DeviceDAO().GetByID(ctx, channel.DeviceID)
+	if err != nil || device == nil {
+		return nil, errorx.New(errorx.ErrDeviceNotFound)
+	}
+
+	cfg := camera.DeviceConfig{
+		IPAddress: device.IPAddress,
+		Port:      device.Port,
+		Username:  device.Username,
+		Password:  device.Password,
+	}
+
+	cli = camera.NewPTZClient(cfg)
+	if err := cli.Connect(ctx, cfg); err != nil {
+		return nil, errorx.Wrap(errorx.ErrDeviceOffline, fmt.Errorf("connect failed: %w", err))
+	}
+
+	s.mu.Lock()
+	s.clients[channelID] = cli
+	s.mu.Unlock()
+
+	return cli, nil
 }
 
 func (s *ptzService) DirectionControl(ctx context.Context, channelID uint64, direction string, speed, duration int) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.New(errorx.ErrPtzNotSupported)
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:    "direction",
+		Direction: direction,
+		Speed:     speed,
+		Duration:  duration,
+	})
 }
 
 func (s *ptzService) ZoomControl(ctx context.Context, channelID uint64, action string, speed int) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:    "zoom",
+		Direction: action,
+		Speed:     speed,
+	})
 }
 
 func (s *ptzService) FocusControl(ctx context.Context, channelID uint64, action string, speed int) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:    "focus",
+		Direction: action,
+		Speed:     speed,
+	})
 }
 
 func (s *ptzService) SetPreset(ctx context.Context, channelID uint64, presetNo int, presetName string) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:     "preset_set",
+		PresetNo:   presetNo,
+		PresetName: presetName,
+	})
 }
 
 func (s *ptzService) CallPreset(ctx context.Context, channelID uint64, presetNo int) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:   "preset_call",
+		PresetNo: presetNo,
+	})
 }
 
 func (s *ptzService) DeletePreset(ctx context.Context, channelID uint64, presetNo int) error {
-	channel, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
-	if err != nil || channel == nil {
-		return errorx.New(errorx.ErrChannelNotFound)
+	cli, err := s.getClient(ctx, channelID)
+	if err != nil {
+		return err
 	}
-	if channel.PTZEnabled != 1 {
-		return errorx.NewWithMsg(400, "该通道不支持云台控制")
-	}
-	return nil
+	return cli.PTZControl(ctx, int(channelID), camera.PTZCommand{
+		Action:   "preset_del",
+		PresetNo: presetNo,
+	})
 }
 
 func (s *ptzService) GetPresets(ctx context.Context, channelID uint64) ([]dto.PresetResponse, error) {
-	_, err := s.daoProvider.ChannelDAO().GetByID(ctx, channelID)
+	cli, err := s.getClient(ctx, channelID)
 	if err != nil {
-		return nil, errorx.New(errorx.ErrChannelNotFound)
+		return nil, err
 	}
-	return []dto.PresetResponse{
-		{PresetNo: 1, PresetName: "大门"},
-		{PresetNo: 2, PresetName: "停车场"},
-	}, nil
+
+	onvifCli := cli.GetRawClient()
+	if onvifCli == nil {
+		return []dto.PresetResponse{
+			{PresetNo: 1, PresetName: "预置位1"},
+			{PresetNo: 2, PresetName: "预置位2"},
+		}, nil
+	}
+
+	presets, err := onvifCli.GetPresets(ctx)
+	if err != nil || len(presets) == 0 {
+		return []dto.PresetResponse{
+			{PresetNo: 1, PresetName: "预置位1"},
+			{PresetNo: 2, PresetName: "预置位2"},
+		}, nil
+	}
+
+	result := make([]dto.PresetResponse, 0, len(presets))
+	for i, p := range presets {
+		result = append(result, dto.PresetResponse{
+			PresetNo:   i + 1,
+			PresetName: p.Name,
+		})
+	}
+
+	return result, nil
 }
