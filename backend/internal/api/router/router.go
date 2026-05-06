@@ -145,6 +145,7 @@ func (r *Router) Register(e *gin.Engine) {
 			// 通道管理
 			channels := authorized.Group("/channels")
 			{
+				channels.GET("", r.channelHandler.List)
 				channels.PUT("/:id", r.channelHandler.Update)
 				channels.GET("/:id/ai-config", r.aiConfigHandler.Get)
 				channels.PUT("/:id/ai-config", r.aiConfigHandler.Save)
@@ -164,6 +165,7 @@ func (r *Router) Register(e *gin.Engine) {
 			}
 
 			// AI配置
+			authorized.GET("/ai-config", r.aiConfigHandler.List)
 			authorized.POST("/ai-config/batch", r.aiConfigHandler.BatchUpdate)
 			authorized.GET("/ai-config/detect-types", r.aiConfigHandler.GetDetectTypes)
 			authorized.POST("/ai-config/detect-types", r.aiConfigHandler.CreateDetectType)

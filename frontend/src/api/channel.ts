@@ -17,6 +17,10 @@ export function getChannelAIConfig(channelId: number) {
   return request.get<any, AIConfig>(`/channels/${channelId}/ai-config`)
 }
 
+export function getAIConfigList(params?: { page?: number; page_size?: number }) {
+  return request.get<any, PaginatedData<AIConfig>>('/ai-config', { params })
+}
+
 export function saveChannelAIConfig(channelId: number, data: Partial<AIConfig>) {
   return request.put(`/channels/${channelId}/ai-config`, data)
 }

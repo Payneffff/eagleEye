@@ -119,7 +119,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { getChannelAIConfig, saveChannelAIConfig, batchSaveAIConfig } from '@/api/channel'
+import { getAIConfigList, saveChannelAIConfig, batchSaveAIConfig } from '@/api/channel'
 import { useDetectTypes } from '@/composables/useDetectTypes'
 import { toast } from 'vue-sonner'
 import type { AIConfig } from '@/types'
@@ -141,7 +141,7 @@ function enabledDetectTypes(config: AIConfig): string[] {
 
 async function loadConfigs() {
   try {
-    const data = await getChannelAIConfig(0) as any
+    const data = await getAIConfigList() as any
     channelConfigs.value = Array.isArray(data) ? data : (data?.list || [])
   } catch {}
 }

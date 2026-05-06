@@ -18,6 +18,19 @@ func NewAIConfigHandler(aiConfigService service.AIConfigService) *AIConfigHandle
 	return &AIConfigHandler{aiConfigService: aiConfigService}
 }
 
+func (h *AIConfigHandler) List(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+
+	configs, total, err := h.aiConfigService.List(c.Request.Context(), page, pageSize)
+	if err != nil {
+		response.Error(c, errorx.ErrInternal, "获取配置列表失败")
+		return
+	}
+
+	response.Success(c, gin.H{"list": configs, "total": total})
+}
+
 func (h *AIConfigHandler) Get(c *gin.Context) {
 	channelID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 

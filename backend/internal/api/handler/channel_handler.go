@@ -2,6 +2,7 @@ package handler
 
 import (
 	"eagleeye/internal/model/dto"
+	"eagleeye/internal/model/request"
 	"eagleeye/internal/pkg/errorx"
 	"eagleeye/internal/pkg/response"
 	"eagleeye/internal/service"
@@ -20,7 +21,32 @@ func NewChannelHandler(channelService service.ChannelService) *ChannelHandler {
 	return &ChannelHandler{channelService: channelService}
 }
 
-// List 通道列表 (按设备)
+// List 通道列表
+func (h *ChannelHandler) List(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+	deviceID, _ := strconv.ParseUint(c.Query("device_id"), 10, 64)
+	onlineStatus, _ := strconv.Atoi(c.Query("online_status"))
+
+	req := request.ChannelListRequest{
+		PageRequest: request.PageRequest{
+			Page:     page,
+			PageSize: pageSize,
+		},
+		DeviceID:     deviceID,
+		OnlineStatus: onlineStatus,
+	}
+
+	channels, total, err := h.channelService.List(c.Request.Context(), req)
+	if err != nil {
+		response.Error(c, errorx.ErrInternal, "查询失败")
+		return
+	}
+
+	response.Success(c, gin.H{"list": channels, "total": total})
+}
+
+// ListByDevice 通道列表 (按设备)
 func (h *ChannelHandler) ListByDevice(c *gin.Context) {
 	deviceID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 

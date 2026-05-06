@@ -10,6 +10,7 @@ import (
 )
 
 type AIConfigService interface {
+	List(ctx context.Context, page, pageSize int) ([]*dto.AIConfigResponse, int64, error)
 	GetByChannelID(ctx context.Context, channelID uint64) (*dto.AIConfigResponse, error)
 	Save(ctx context.Context, channelID uint64, req *dto.CreateAIConfigRequest) (*dto.AIConfigResponse, error)
 	BatchUpdate(ctx context.Context, channelIDs []uint64, config map[string]interface{}) error
@@ -31,6 +32,64 @@ type aiConfigService struct {
 
 func NewAIConfigService(daoProvider dao.DAOProvider) AIConfigService {
 	return &aiConfigService{daoProvider: daoProvider}
+}
+
+func (s *aiConfigService) List(ctx context.Context, page, pageSize int) ([]*dto.AIConfigResponse, int64, error) {
+	configs, total, err := s.daoProvider.AIConfigDAO().List(ctx, page, pageSize)
+	if err != nil {
+		return nil, 0, errorx.Wrap(errorx.ErrInternal, err)
+	}
+
+	var responses []*dto.AIConfigResponse
+	for _, config := range configs {
+		rois, _ := s.daoProvider.AIConfigDAO().GetROIByConfigID(ctx, config.ID)
+		var roiDTOs []dto.ROIConfigDTO
+		for _, roi := range rois {
+			var coords []map[string]float64
+			if err := json.Unmarshal([]byte(roi.Coordinates), &coords); err != nil {
+				coords = nil
+			}
+			roiDTOs = append(roiDTOs, dto.ROIConfigDTO{
+				ID:          roi.ID,
+				ConfigID:    roi.ConfigID,
+				ROIType:     roi.ROIType,
+				ROIName:     roi.ROIName,
+				Coordinates: coords,
+				Direction:   roi.Direction,
+				Color:       roi.Color,
+			})
+		}
+
+		var scheduleConfig interface{}
+		if err := json.Unmarshal([]byte(config.ScheduleConfig), &scheduleConfig); err != nil {
+			scheduleConfig = nil
+		}
+
+		responses = append(responses, &dto.AIConfigResponse{
+			ID:                  config.ID,
+			ConfigName:          config.ConfigName,
+			ChannelID:           config.ChannelID,
+			DetectPerson:        config.DetectPerson,
+			DetectVehicle:       config.DetectVehicle,
+			DetectHelmet:        config.DetectHelmet,
+			DetectVest:          config.DetectVest,
+			DetectIntrusion:     config.DetectIntrusion,
+			DetectCrossline:     config.DetectCrossline,
+			DetectGather:        config.DetectGather,
+			DetectLoiter:        config.DetectLoiter,
+			DetectFire:          config.DetectFire,
+			DetectParking:       config.DetectParking,
+			ConfidenceThreshold: config.ConfidenceThreshold,
+			DetectInterval:      config.DetectInterval,
+			ScheduleType:        config.ScheduleType,
+			ScheduleConfig:      scheduleConfig,
+			SuppressDuration:    config.SuppressDuration,
+			Status:              config.Status,
+			ROIConfigs:          roiDTOs,
+		})
+	}
+
+	return responses, total, nil
 }
 
 func (s *aiConfigService) GetByChannelID(ctx context.Context, channelID uint64) (*dto.AIConfigResponse, error) {
