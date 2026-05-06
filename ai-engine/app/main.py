@@ -52,7 +52,7 @@ from app.models.detection import (
     BatchDetectionRequest, BatchDetectionResult,
     Detection, BoundingBox,
 )
-from app.core.detector import TensorRTDetector, DetectionResult as DetResult
+from app.core.detector import Detector, DetectionResult as DetResult, TENSORRT_AVAILABLE
 from app.core.helmet_classifier import HelmetClassifier
 from app.core.vest_classifier import VestClassifier
 from app.core.alert_generator import AlertGenerator, AlertRecord
@@ -170,6 +170,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("=" * 60)
     logger.info("EagleEye AI Engine v1.0 Starting...")
+    logger.info(f"TensorRT available: {TENSORRT_AVAILABLE}")
     logger.info("=" * 60)
 
     cfg = get_config()
@@ -189,7 +190,7 @@ async def lifespan(app: FastAPI):
     state.model_manager = ModelManager(models_dir=models_dir)
 
     def load_detector(path):
-        return TensorRTDetector(path, input_size=tuple(cfg.model.input_size))
+        return Detector(path, input_size=tuple(cfg.model.input_size))
 
     def load_helmet(path):
         return HelmetClassifier(path)

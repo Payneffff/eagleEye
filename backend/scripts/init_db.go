@@ -99,13 +99,15 @@ func seedData(db *postgres.DB) error {
 		{MenuName: "系统管理", MenuType: 1, Icon: "Settings", Path: "/system", Sort: 1, Status: 1},
 		{ParentID: 1, MenuName: "用户管理", MenuType: 2, Icon: "Users", Path: "/users", Component: "views/users/index", Permission: "system:user:list", Sort: 1, Status: 1},
 		{ParentID: 1, MenuName: "角色管理", MenuType: 2, Icon: "Shield", Path: "/roles", Component: "views/roles/index", Permission: "system:role:list", Sort: 2, Status: 1},
-		{ParentID: 1, MenuName: "菜单管理", MenuType: 2, Icon: "Menu", Path: "/menus", Component: "views/menus/index", Permission: "system:menu:list", Sort: 3, Status: 1},
+		{ParentID: 1, MenuName: "部门管理", MenuType: 2, Icon: "Building2", Path: "/depts", Component: "views/depts/index", Permission: "system:dept:list", Sort: 3, Status: 1},
+		{ParentID: 1, MenuName: "操作日志", MenuType: 2, Icon: "ScrollText", Path: "/operation-log", Component: "views/operation-log/index", Permission: "system:log:list", Sort: 4, Status: 1},
+		{ParentID: 1, MenuName: "系统设置", MenuType: 2, Icon: "Settings", Path: "/settings", Component: "views/settings/index", Permission: "system:config:list", Sort: 5, Status: 1},
 		{MenuName: "设备管理", MenuType: 1, Icon: "Video", Path: "/device", Sort: 2, Status: 1},
-		{ParentID: 5, MenuName: "设备列表", MenuType: 2, Icon: "Monitor", Path: "/devices", Component: "views/devices/index", Permission: "device:list", Sort: 1, Status: 1},
-		{ParentID: 5, MenuName: "通道管理", MenuType: 2, Icon: "Camera", Path: "/channels", Component: "views/channels/index", Permission: "channel:list", Sort: 2, Status: 1},
+		{ParentID: 7, MenuName: "设备列表", MenuType: 2, Icon: "Monitor", Path: "/devices", Component: "views/devices/index", Permission: "device:list", Sort: 1, Status: 1},
+		{ParentID: 7, MenuName: "通道管理", MenuType: 2, Icon: "Camera", Path: "/channels", Component: "views/channels/index", Permission: "channel:list", Sort: 2, Status: 1},
 		{MenuName: "告警中心", MenuType: 1, Icon: "Bell", Path: "/alert", Sort: 3, Status: 1},
-		{ParentID: 8, MenuName: "告警记录", MenuType: 2, Icon: "AlertCircle", Path: "/alerts", Component: "views/alerts/index", Permission: "alert:list", Sort: 1, Status: 1},
-		{ParentID: 8, MenuName: "告警规则", MenuType: 2, Icon: "Rule", Path: "/alert-rules", Component: "views/alert-rules/index", Permission: "alert:rule:list", Sort: 2, Status: 1},
+		{ParentID: 10, MenuName: "告警记录", MenuType: 2, Icon: "AlertCircle", Path: "/alerts", Component: "views/alerts/index", Permission: "alert:list", Sort: 1, Status: 1},
+		{ParentID: 10, MenuName: "告警规则", MenuType: 2, Icon: "Rule", Path: "/alert-rules", Component: "views/alert-rules/index", Permission: "alert:rule:list", Sort: 2, Status: 1},
 	}
 
 	for i := range menus {

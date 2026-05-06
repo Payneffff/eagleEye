@@ -11,6 +11,7 @@ import logging
 from typing import Dict, Any, Set, List, Optional, Callable
 from dataclasses import dataclass, field
 from enum import Enum
+from fastapi import WebSocket
 
 logger = logging.getLogger(__name__)
 
@@ -103,12 +104,12 @@ class RealtimeAlertPusher:
     """
 
     def __init__(self):
-        self._connections: Dict[str, Set[asyncio.WebSocket]] = {
+        self._connections: Dict[str, Set[WebSocket]] = {
             'all': set(),          # 全部消息
             'alerts': set(),       # 仅告警
             'detections': set(),   # 仅检测结果
         }
-        self._channel_subscribers: Dict[int, Set[asyncio.WebSocket]] = {}
+        self._channel_subscribers: Dict[int, Set[WebSocket]] = {}
         self._lock = asyncio.Lock()
         self._running = False
 
@@ -143,7 +144,7 @@ class RealtimeAlertPusher:
             self._channel_subscribers.clear()
         logger.info("Real-time alert pusher stopped")
 
-    async def register(self, websocket: asyncio.WebSocket, subscription: str = 'all'):
+    async def register(self, websocket: WebSocket, subscription: str = 'all'):
         """
         注册WebSocket连接
 
@@ -163,7 +164,7 @@ class RealtimeAlertPusher:
 
         logger.debug(f"WS connected ({subscription}), total connections: {total}")
 
-    async def unregister(self, websocket: asyncio.WebSocket):
+    async def unregister(self, websocket: WebSocket):
         """注销WebSocket连接"""
         async with self._lock:
             for group in self._connections.values():
@@ -174,7 +175,7 @@ class RealtimeAlertPusher:
             total = sum(len(s) for s in self._connections.values())
             self._stats['current_connections'] = total
 
-    async def subscribe_channel(self, websocket: asyncio.WebSocket, channel_id: int):
+    async def subscribe_channel(self, websocket: WebSocket, channel_id: int):
         """订阅特定通道的消息"""
         async with self._lock:
             if channel_id not in self._channel_subscribers:

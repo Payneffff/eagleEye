@@ -80,7 +80,7 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 		return
 	}
 
-	user, err := h.userService.GetByID(c.Request.Context(), uid)
+	user, err := h.userService.GetCurrentUser(c.Request.Context(), uid)
 	if err != nil {
 		if bizErr, ok := errorx.IsBusinessError(err); ok {
 			response.Error(c, bizErr.Code, bizErr.Message)

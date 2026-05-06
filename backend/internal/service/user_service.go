@@ -23,6 +23,7 @@ type UserService interface {
 	Update(ctx context.Context, id uint64, req *dto.UpdateUserRequest) (*dto.UserResponse, error)
 	Delete(ctx context.Context, id uint64) error
 	GetByID(ctx context.Context, id uint64) (*dto.UserResponse, error)
+	GetCurrentUser(ctx context.Context, id uint64) (*dto.UserInfo, error)
 	List(ctx context.Context, req request.UserListRequest) ([]*dto.UserResponse, int64, error)
 	ResetPassword(ctx context.Context, id uint64) (string, error)
 	UpdatePassword(ctx context.Context, id uint64, oldPwd, newPwd string) error
@@ -99,17 +100,60 @@ func (s *userService) Login(ctx context.Context, req *request.LoginRequest) (*dt
 	// 更新登录信息
 	s.daoProvider.UserDAO().UpdateLoginInfo(ctx, user.ID, "")
 
+	// 获取用户角色和权限
+	roles, permissions := s.getUserRolesAndPermissions(ctx, user.ID)
+
 	return &dto.LoginResponse{
 		AccessToken: token,
 		TokenType:   "Bearer",
 		ExpiresIn:   int(s.jwtExpire.Seconds()),
 		User: dto.UserInfo{
-			ID:       user.ID,
-			Username: user.Username,
-			Nickname: user.Nickname,
-			Avatar:   user.Avatar,
+			ID:          user.ID,
+			Username:    user.Username,
+			Nickname:    user.Nickname,
+			Avatar:      user.Avatar,
+			Roles:       roles,
+			Permissions: permissions,
 		},
 	}, nil
+}
+
+// getUserRolesAndPermissions 获取用户角色和权限
+func (s *userService) getUserRolesAndPermissions(ctx context.Context, userID uint64) ([]string, []string) {
+	var roles []string
+	var permissions []string
+
+	// 获取用户角色
+	userRoles, err := s.daoProvider.RoleDAO().GetUserRoles(ctx, userID)
+	if err != nil {
+		return roles, permissions
+	}
+
+	roleIDs := make([]uint64, 0, len(userRoles))
+	for _, role := range userRoles {
+		roles = append(roles, role.RoleCode)
+		roleIDs = append(roleIDs, role.ID)
+	}
+
+	// 获取角色对应的权限（菜单权限）
+	permissionMap := make(map[string]bool)
+	for _, roleID := range roleIDs {
+		menus, err := s.daoProvider.MenuDAO().GetRoleMenus(ctx, roleID)
+		if err != nil {
+			continue
+		}
+		for _, menu := range menus {
+			if menu.Permission != "" {
+				permissionMap[menu.Permission] = true
+			}
+		}
+	}
+
+	for perm := range permissionMap {
+		permissions = append(permissions, perm)
+	}
+
+	return roles, permissions
 }
 
 func (s *userService) RefreshToken(ctx context.Context, userID uint64) (*dto.LoginResponse, error) {
@@ -129,15 +173,20 @@ func (s *userService) RefreshToken(ctx context.Context, userID uint64) (*dto.Log
 		return nil, errorx.Wrap(errorx.ErrInternal, err)
 	}
 
+	// 获取用户角色和权限
+	roles, permissions := s.getUserRolesAndPermissions(ctx, user.ID)
+
 	return &dto.LoginResponse{
 		AccessToken: token,
 		TokenType:   "Bearer",
 		ExpiresIn:   int(s.jwtExpire.Seconds()),
 		User: dto.UserInfo{
-			ID:       user.ID,
-			Username: user.Username,
-			Nickname: user.Nickname,
-			Avatar:   user.Avatar,
+			ID:          user.ID,
+			Username:    user.Username,
+			Nickname:    user.Nickname,
+			Avatar:      user.Avatar,
+			Roles:       roles,
+			Permissions: permissions,
 		},
 	}, nil
 }
@@ -250,6 +299,28 @@ func (s *userService) GetByID(ctx context.Context, id uint64) (*dto.UserResponse
 		DeptID:    user.DeptID,
 		Status:    user.Status,
 		CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
+	}, nil
+}
+
+func (s *userService) GetCurrentUser(ctx context.Context, id uint64) (*dto.UserInfo, error) {
+	user, err := s.daoProvider.UserDAO().GetByID(ctx, id)
+	if err != nil {
+		return nil, errorx.Wrap(errorx.ErrInternal, err)
+	}
+	if user == nil {
+		return nil, errorx.New(errorx.ErrUserNotFound)
+	}
+
+	// 获取用户角色和权限
+	roles, permissions := s.getUserRolesAndPermissions(ctx, user.ID)
+
+	return &dto.UserInfo{
+		ID:          user.ID,
+		Username:    user.Username,
+		Nickname:    user.Nickname,
+		Avatar:      user.Avatar,
+		Roles:       roles,
+		Permissions: permissions,
 	}, nil
 }
 

@@ -128,7 +128,7 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach((to, _from) => {
   const authStore = useAuthStore()
 
   document.title = to.meta.title
@@ -137,24 +137,20 @@ router.beforeEach((to, _from, next) => {
 
   if (to.meta.public) {
     if (to.path === '/login' && authStore.isLoggedIn) {
-      next('/')
-    } else {
-      next()
+      return '/'
     }
-    return
+    return true
   }
 
   if (!authStore.isLoggedIn) {
-    next('/login')
-    return
+    return '/login'
   }
 
   if (to.meta.permission && !authStore.hasPermission(to.meta.permission as string)) {
-    next('/dashboard')
-    return
+    return '/dashboard'
   }
 
-  next()
+  return true
 })
 
 export default router

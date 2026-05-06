@@ -13,10 +13,10 @@ dependencies = [
     "torchvision>=0.21.0",
     "ultralytics>=8.3.112",
 
-    # 推理加速
-    "tensorrt>=10.8.0",
+    # 推理加速 (TensorRT 在 Windows 开发环境可选)
+    # "tensorrt>=10.8.0",  # 生产环境启用
     "onnx>=1.17.0",
-    "onnxruntime-gpu>=1.21.0",
+    "onnxruntime>=1.21.0",  # 使用 CPU 版本便于开发
 
     # 图像处理
     "opencv-python>=4.11.0",
@@ -40,7 +40,7 @@ dependencies = [
     "prometheus-client>=0.21.2",
 
     # 异步与HTTP客户端
-    "uvloop>=0.21.0",
+    # "uvloop>=0.21.0",  # 不支持 Windows
     "httpx>=0.28.0",
 
     # 科学计算 (跟踪器Hungarian匹配)

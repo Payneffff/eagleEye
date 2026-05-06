@@ -95,7 +95,7 @@ const isCollapsed = ref(false)
 
 const currentRouteTitle = computed(() => (route.meta.title as string) || '')
 
-const menuGroups = [
+const allMenuGroups = [
   {
     label: '',
     items: [
@@ -141,14 +141,26 @@ const menuGroups = [
   {
     label: '系统',
     items: [
-      { path: '/users', title: '用户管理', icon: Users },
-      { path: '/roles', title: '角色管理', icon: ShieldCheck },
-      { path: '/depts', title: '部门管理', icon: Building2 },
-      { path: '/operation-log', title: '操作日志', icon: ScrollText },
-      { path: '/settings', title: '系统设置', icon: Settings },
+      { path: '/users', title: '用户管理', icon: Users, permission: 'system:user:list' },
+      { path: '/roles', title: '角色管理', icon: ShieldCheck, permission: 'system:role:list' },
+      { path: '/depts', title: '部门管理', icon: Building2, permission: 'system:dept:list' },
+      { path: '/operation-log', title: '操作日志', icon: ScrollText, permission: 'system:log:list' },
+      { path: '/settings', title: '系统设置', icon: Settings, permission: 'system:config:list' },
     ]
   },
 ]
+
+// 根据权限过滤菜单
+const menuGroups = computed(() => {
+  return allMenuGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => {
+      // 如果没有权限要求，或者用户有该权限，则显示
+      if (!item.permission) return true
+      return authStore.hasPermission(item.permission)
+    })
+  })).filter(group => group.items.length > 0) // 过滤掉没有子项的分组
+})
 
 function toggleSidebar() {
   isCollapsed.value = !isCollapsed.value
